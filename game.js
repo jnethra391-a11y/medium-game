@@ -10,47 +10,32 @@
   function createGameState() {
     const progression = GM.Levels.createProgression();
     return {
-      phase: "Phase 02 — Underwater Galleon Environment",
+      screen: "menu", // "menu" | "playing"
       elapsedTime: 0,
       beatTimer: 0,
       beatCount: 0,
       fps: 60,
-      showPreviewHud: true,
       progression: progression,
-      selectedLevelId: progression.currentLevelId,
-      hoveredLevelId: null,
-      levelPillRects: [],
-      environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT)
+      activeLevelId: GM.Levels.getPlayTargetLevelId(progression),
+      audio: GM.Audio.createManager(),
+      environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
+      menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
+      backToMenuRect: { x: LOGICAL_WIDTH - 166, y: 18, width: 144, height: 34 },
+      backToMenuHovered: false
     };
   }
 
-  function buildLevelPillRects() {
-    const levels = GM.Levels.getAll();
-    const pillWidth = 52;
-    const pillHeight = 28;
-    const gap = 8;
-    const totalW = levels.length * pillWidth + (levels.length - 1) * gap;
-    const startX = LOGICAL_WIDTH - totalW - 24;
-    const startY = 18;
-
-    return levels.map((level, index) => ({
-      levelId: level.id,
-      x: startX + index * (pillWidth + gap),
-      y: startY,
-      width: pillWidth,
-      height: pillHeight
-    }));
-  }
-
-  function selectLevel(state, levelId) {
+  function startLevel(state, levelId) {
     const level = GM.Levels.getById(levelId);
-    if (!level) {
-      return;
-    }
-    state.selectedLevelId = level.id;
+    if (!level) return;
+
+    state.activeLevelId = level.id;
     state.progression.currentLevelId = level.id;
+    state.progression.unlockedIds.add(level.id);
+    GM.Levels.saveProgression(state.progression);
     state.beatTimer = 0;
     state.beatCount = 0;
+    state.screen = "playing";
   }
 
   function update(state, input, dt) {
@@ -60,108 +45,94 @@
     }
 
     const activeLevel =
-      GM.Levels.getById(state.selectedLevelId) || GM.Levels.getById(1);
-    const beatInterval = GM.Levels.getBeatIntervalSeconds(activeLevel);
+      GM.Levels.getById(state.activeLevelId) || GM.Levels.getById(1);
+    GM.Environment.update(state.environment, dt, activeLevel);
 
+    if (state.screen === "menu") {
+      GM.Menu.update(state.menu, input, dt, state.progression, state.audio, {
+        onStartLevel: (levelId) => {
+          startLevel(state, levelId);
+        }
+      });
+      return;
+    }
+
+    // Active level screen
+    const beatInterval = GM.Levels.getBeatIntervalSeconds(activeLevel);
     state.beatTimer += dt;
     if (state.beatTimer >= beatInterval) {
       state.beatTimer -= beatInterval;
       state.beatCount += 1;
     }
 
-    GM.Environment.update(state.environment, dt, activeLevel);
-
-    if (input.wasKeyPressed("KeyH")) {
-      state.showPreviewHud = !state.showPreviewHud;
-    }
-
-    if (input.wasKeyPressed("ArrowRight") || input.wasKeyPressed("KeyD")) {
-      const next =
-        state.selectedLevelId >= GM.Levels.TOTAL_COUNT ? 1 : state.selectedLevelId + 1;
-      selectLevel(state, next);
-    } else if (input.wasKeyPressed("ArrowLeft") || input.wasKeyPressed("KeyA")) {
-      const prev =
-        state.selectedLevelId <= 1 ? GM.Levels.TOTAL_COUNT : state.selectedLevelId - 1;
-      selectLevel(state, prev);
-    }
-
-    for (let num = 1; num <= GM.Levels.TOTAL_COUNT; num += 1) {
-      if (input.wasKeyPressed(`Digit${num}`) || input.wasKeyPressed(`Numpad${num}`)) {
-        selectLevel(state, num);
-      }
-    }
-
-    const pointer = input.getPointer();
-    state.hoveredLevelId = null;
-    if (state.showPreviewHud) {
-      for (let i = 0; i < state.levelPillRects.length; i += 1) {
-        const rect = state.levelPillRects[i];
-        if (pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, rect)) {
-          state.hoveredLevelId = rect.levelId;
-          if (pointer.justPressed) {
-            selectLevel(state, rect.levelId);
-          }
-          break;
-        }
-      }
-    }
-  }
-
-  function renderPreviewHud(ctx, state, activeLevel) {
-    if (!state.showPreviewHud) {
+    if (input.wasKeyPressed("Escape")) {
+      state.audio.playClick();
+      state.screen = "menu";
+      state.menu.subScreen = "main";
       return;
     }
 
-    // Compact top translucent strip leaving the sunken galleon deck unobstructed
-    GM.Renderer.drawRoundedRect(ctx, 16, 12, LOGICAL_WIDTH - 32, 42, 8, {
-      fill: "rgba(4, 18, 28, 0.72)",
+    const pointer = input.getPointer();
+    state.backToMenuHovered =
+      pointer.inside &&
+      GM.Collision.pointInRect(pointer.x, pointer.y, state.backToMenuRect);
+
+    if (state.backToMenuHovered && pointer.justPressed) {
+      state.audio.playClick();
+      state.screen = "menu";
+      state.menu.subScreen = "main";
+    }
+  }
+
+  function renderLevelHud(ctx, state, activeLevel) {
+    GM.Renderer.drawRoundedRect(ctx, 18, 14, LOGICAL_WIDTH - 36, 42, 8, {
+      fill: "rgba(4, 18, 28, 0.78)",
       stroke: "rgba(116, 232, 224, 0.28)",
       lineWidth: 1.2
     });
 
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  H: Toggle HUD`,
-      30,
-      38,
+      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  ${activeLevel.timeSignature.beatsPerBar}/${activeLevel.timeSignature.beatUnit}`,
+      34,
+      40,
       {
-        font: "600 14px system-ui, sans-serif",
-        color: "#dff6f5"
+        font: "600 15px system-ui, sans-serif",
+        color: "#e6f7f8"
       }
     );
 
-    for (let i = 0; i < state.levelPillRects.length; i += 1) {
-      const rect = state.levelPillRects[i];
-      const isSelected = rect.levelId === state.selectedLevelId;
-      const isHovered = rect.levelId === state.hoveredLevelId;
-
-      GM.Renderer.drawRoundedRect(ctx, rect.x, rect.y, rect.width, rect.height, 6, {
-        fill: isSelected
-          ? "rgba(26, 118, 128, 0.92)"
-          : isHovered
-            ? "rgba(18, 72, 92, 0.85)"
-            : "rgba(8, 32, 48, 0.8)",
-        stroke: isSelected
-          ? activeLevel.palette.accent
-          : "rgba(165, 243, 252, 0.25)",
-        lineWidth: isSelected ? 2 : 1
-      });
-
-      GM.Renderer.drawText(ctx, `L${rect.levelId}`, rect.x + rect.width / 2, rect.y + 19, {
-        font: "700 12px system-ui, sans-serif",
-        color: isSelected ? "#ffffff" : "#b8dde3",
-        align: "center"
-      });
-    }
+    const btn = state.backToMenuRect;
+    GM.Renderer.drawRoundedRect(ctx, btn.x, btn.y, btn.width, btn.height, 6, {
+      fill: state.backToMenuHovered ? "rgba(26, 98, 114, 0.9)" : "rgba(10, 38, 52, 0.85)",
+      stroke: state.backToMenuHovered ? activeLevel.palette.accent : "rgba(165, 243, 252, 0.35)",
+      lineWidth: 1.5
+    });
+    GM.Renderer.drawText(ctx, "Menu (Esc)", btn.x + btn.width / 2, btn.y + 22, {
+      font: "600 13px system-ui, sans-serif",
+      color: "#eef9fa",
+      align: "center"
+    });
   }
 
   function render(ctx, state) {
     const activeLevel =
-      GM.Levels.getById(state.selectedLevelId) || GM.Levels.getById(1);
+      GM.Levels.getById(state.activeLevelId) || GM.Levels.getById(1);
 
     GM.Renderer.clearScreen(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT, "#041a29");
     GM.Environment.render(ctx, state.environment, activeLevel);
-    renderPreviewHud(ctx, state, activeLevel);
+
+    if (state.screen === "menu") {
+      GM.Menu.render(
+        ctx,
+        state.menu,
+        state.elapsedTime,
+        state.progression,
+        activeLevel
+      );
+    } else {
+      renderLevelHud(ctx, state, activeLevel);
+    }
   }
 
   function initGame() {
@@ -176,7 +147,6 @@
     }
 
     const state = createGameState();
-    state.levelPillRects = buildLevelPillRects();
 
     const input = GM.Input.createManager(canvas, () => ({
       width: LOGICAL_WIDTH,

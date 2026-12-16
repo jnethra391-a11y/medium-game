@@ -1,0 +1,105 @@
+(function (global) {
+  "use strict";
+
+  const GM = (global.GalleonMetronome = global.GalleonMetronome || {});
+  const STORAGE_KEY = "galleon_metronome_sound_enabled";
+
+  function loadSoundPreference() {
+    try {
+      const saved = global.localStorage.getItem(STORAGE_KEY);
+      if (saved === "false") return false;
+      if (saved === "true") return true;
+    } catch (_err) {
+      // Ignore storage access errors in restricted contexts
+    }
+    return true;
+  }
+
+  function saveSoundPreference(enabled) {
+    try {
+      global.localStorage.setItem(STORAGE_KEY, enabled ? "true" : "false");
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+  }
+
+  function createAudioManager() {
+    let enabled = loadSoundPreference();
+    let audioCtx = null;
+
+    function ensureContext() {
+      if (!enabled) return null;
+      const Ctx = global.AudioContext || global.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type, gainPeak, endFreq) {
+      const ctx = ensureContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq > 0) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak || 0.08, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    }
+
+    return {
+      isEnabled: () => enabled,
+      setEnabled: (next) => {
+        enabled = Boolean(next);
+        saveSoundPreference(enabled);
+        if (enabled) {
+          playTone(520, 0.09, "triangle", 0.07, 680);
+        }
+        return enabled;
+      },
+      toggle: () => {
+        enabled = !enabled;
+        saveSoundPreference(enabled);
+        if (enabled) {
+          playTone(520, 0.09, "triangle", 0.07, 680);
+        }
+        return enabled;
+      },
+      playHover: () => {
+        playTone(440, 0.05, "sine", 0.035, 510);
+      },
+      playClick: () => {
+        playTone(320, 0.08, "triangle", 0.075, 190);
+      },
+      playTick: (isAccent) => {
+        if (isAccent) {
+          playTone(880, 0.07, "triangle", 0.09, 620);
+        } else {
+          playTone(620, 0.05, "sine", 0.055, 480);
+        }
+      }
+    };
+  }
+
+  GM.Audio = {
+    createManager: createAudioManager
+  };
+})(window);

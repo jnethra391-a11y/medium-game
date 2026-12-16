@@ -251,18 +251,81 @@
     return 60 / level.bpm;
   }
 
+  const PROGRESSION_STORAGE_KEY = "galleon_metronome_progression_v1";
+
   /**
-   * Creates an initial progression state tracking the 9 levels.
+   * Creates or loads progression state tracking the 9 levels.
+   * New games start with Level 1 unlocked; existing saves resume at the highest unlocked level.
    */
   function createLevelProgression() {
+    const defaultUnlocked = LEVELS.filter((lvl) => lvl.unlockedByDefault).map((lvl) => lvl.id);
+    const unlockedIds = new Set(defaultUnlocked);
+    const completedIds = new Set();
+    let hasSave = false;
+
+    try {
+      const raw = global.localStorage.getItem(PROGRESSION_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.unlockedIds)) {
+          parsed.unlockedIds.forEach((id) => {
+            if (getLevelById(id)) unlockedIds.add(Number(id));
+          });
+        }
+        if (Array.isArray(parsed.completedIds)) {
+          parsed.completedIds.forEach((id) => {
+            if (getLevelById(id)) completedIds.add(Number(id));
+          });
+        }
+        hasSave = Boolean(parsed.hasSave);
+      }
+    } catch (_err) {
+      // Fall back to default new-game progression
+    }
+
+    const highestUnlocked = getHighestUnlockedLevelId(unlockedIds);
+
     return {
       totalLevels: LEVELS.length,
-      currentLevelId: 1,
-      unlockedIds: new Set(
-        LEVELS.filter((lvl) => lvl.unlockedByDefault).map((lvl) => lvl.id)
-      ),
-      completedIds: new Set()
+      currentLevelId: highestUnlocked,
+      unlockedIds: unlockedIds,
+      completedIds: completedIds,
+      hasSave: hasSave
     };
+  }
+
+  function getHighestUnlockedLevelId(unlockedIds) {
+    let highest = 1;
+    unlockedIds.forEach((id) => {
+      if (id > highest && id <= LEVELS.length) {
+        highest = id;
+      }
+    });
+    return highest;
+  }
+
+  function saveProgression(progression) {
+    if (!progression) return;
+    progression.hasSave = true;
+    try {
+      global.localStorage.setItem(
+        PROGRESSION_STORAGE_KEY,
+        JSON.stringify({
+          hasSave: true,
+          unlockedIds: Array.from(progression.unlockedIds),
+          completedIds: Array.from(progression.completedIds)
+        })
+      );
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function getPlayTargetLevelId(progression) {
+    if (!progression || !progression.hasSave) {
+      return 1;
+    }
+    return getHighestUnlockedLevelId(progression.unlockedIds);
   }
 
   GM.Levels = {
@@ -270,6 +333,8 @@
     getAll: getAllLevels,
     getById: getLevelById,
     getBeatIntervalSeconds: getBeatIntervalSeconds,
-    createProgression: createLevelProgression
+    createProgression: createLevelProgression,
+    saveProgression: saveProgression,
+    getPlayTargetLevelId: getPlayTargetLevelId
   };
 })(window);
