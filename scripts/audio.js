@@ -146,6 +146,13 @@
       playTargetShift: () => {
         playTone(440, 0.11, "triangle", 0.075, 554.37);
         playTone(659.25, 0.18, "sine", 0.07, 880);
+      },
+      playGrandFinale: () => {
+        playTone(523.25, 0.22, "triangle", 0.09, 523.25);
+        playTone(659.25, 0.28, "triangle", 0.08, 659.25);
+        playTone(783.99, 0.34, "sine", 0.08, 783.99);
+        playTone(1046.5, 0.55, "sine", 0.09, 1046.5);
+        playTone(1318.5, 0.65, "triangle", 0.07, 1318.5);
       }
     };
   }

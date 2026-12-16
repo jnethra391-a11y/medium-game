@@ -1128,33 +1128,67 @@
     {
       id: 9,
       code: "LVL-09",
-      name: "The Sovereign Tempest",
-      subtitle: "Final Polyrhythmic Crossing",
-      bpm: 140,
+      name: "Galleon Master Challenge",
+      subtitle: "Final Trial of All Sunken Mechanisms",
+      bpm: 132,
       timeSignature: { beatsPerBar: 7, beatUnit: 8 },
       difficulty: 9,
       measures: 36,
       unlockedByDefault: false,
+      finalChallenge: true,
       palette: { sky: "#1c1018", sea: "#2b1929", accent: "#f6bd60" },
       environment: {
         waterTop: "#05192b",
         waterMid: "#082940",
         waterDeep: "#020812",
-        rayColor: "rgba(86, 212, 200, 0.15)",
-        causticAlpha: 0.16,
-        fogAlpha: 0.19,
-        particleColor: "rgba(153, 246, 228, 0.78)",
+        rayColor: "rgba(86, 212, 200, 0.16)",
+        causticAlpha: 0.17,
+        fogAlpha: 0.18,
+        particleColor: "rgba(153, 246, 228, 0.8)",
         biolumColor: "#f6bd60",
-        currentSpeed: 2.0
+        currentSpeed: 1.9
       },
-      mechanics: ["polyrhythm", "tempo-modulation", "storm-boss"],
+      mechanics: [
+        "split-rigging",
+        "unstable-tempo",
+        "conveyor-reversal",
+        "cannon-hazards",
+        "strict-steam"
+      ],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 140,
-        minBpm: 100,
-        maxBpm: 180,
-        bpmTolerance: 1.8,
-        syncHoldSeconds: 5.5,
-        initialWeights: [0.15, 0.85]
+        mode: "split",
+        targetBpm: 132,
+        minBpm: 92,
+        maxBpm: 176,
+        bpmTolerance: 2.2,
+        syncHoldSeconds: 3.8,
+        initialWeights: [0.15, 0.85],
+        instability: {
+          intervalSeconds: 9.5,
+          warningSeconds: 2.0,
+          durationSeconds: 2.5,
+          wobbleAmplitudeBpm: 4.5
+        },
+        lanes: [
+          {
+            label: "Port Rigging",
+            targetBpm: 122,
+            minBpm: 92,
+            maxBpm: 156,
+            bpmTolerance: 2.2
+          },
+          {
+            label: "Stbd Rigging",
+            targetBpm: 142,
+            minBpm: 108,
+            maxBpm: 176,
+            bpmTolerance: 2.2
+          }
+        ]
       },
       movingPlatforms: [
         {
@@ -1164,11 +1198,12 @@
           startY: 484,
           endX: 374,
           endY: 288,
-          width: 100,
+          width: 104,
           height: 20,
           speedMultiplier: 1.5,
           cadenceBeats: 2,
-          phaseOffset: 0
+          phaseOffset: 0,
+          tempoChannel: 0
         },
         {
           id: "mp-2",
@@ -1177,11 +1212,12 @@
           startY: 508,
           endX: 784,
           endY: 508,
-          width: 100,
+          width: 104,
           height: 20,
-          speedMultiplier: 2.0,
+          speedMultiplier: 1.85,
           cadenceBeats: 2,
-          phaseOffset: Math.PI * 0.4
+          phaseOffset: Math.PI * 0.4,
+          tempoChannel: 1
         },
         {
           id: "mp-3",
@@ -1190,11 +1226,12 @@
           startY: 282,
           endX: 750,
           endY: 282,
-          width: 100,
+          width: 104,
           height: 18,
-          speedMultiplier: 1.75,
+          speedMultiplier: 1.65,
           cadenceBeats: 2,
-          phaseOffset: Math.PI * 0.9
+          phaseOffset: Math.PI * 0.9,
+          tempoChannel: 0
         },
         {
           id: "mp-4",
@@ -1203,19 +1240,20 @@
           startY: 288,
           endX: 806,
           endY: 484,
-          width: 100,
+          width: 104,
           height: 20,
-          speedMultiplier: 1.25,
+          speedMultiplier: 1.35,
           cadenceBeats: 2,
-          phaseOffset: Math.PI * 1.4
+          phaseOffset: Math.PI * 1.4,
+          tempoChannel: 1
         }
       ],
       conveyors: [
-        { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: -1, speed: 128 },
-        { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: 1, speed: 128 },
-        { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: -1, speed: 128 },
-        { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: 1, speed: 115 },
-        { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: -1, speed: 115 }
+        { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: -1, speed: 124 },
+        { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: 1, speed: 124 },
+        { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: -1, speed: 124 },
+        { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: 1, speed: 112 },
+        { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: -1, speed: 112 }
       ],
       cannons: [
         {
@@ -1223,9 +1261,9 @@
           startX: 346,
           endX: 640,
           y: 604,
-          idleDuration: 0.75,
-          warningDuration: 0.75,
-          moveDuration: 0.85,
+          idleDuration: 0.8,
+          warningDuration: 0.78,
+          moveDuration: 0.9,
           initialDelay: 0.2
         },
         {
@@ -1233,9 +1271,9 @@
           startX: 954,
           endX: 645,
           y: 604,
-          idleDuration: 0.75,
-          warningDuration: 0.75,
-          moveDuration: 0.85,
+          idleDuration: 0.8,
+          warningDuration: 0.78,
+          moveDuration: 0.9,
           initialDelay: 1.05
         },
         {
@@ -1243,9 +1281,9 @@
           startX: 158,
           endX: 316,
           y: 468,
-          idleDuration: 0.9,
-          warningDuration: 0.75,
-          moveDuration: 0.9,
+          idleDuration: 0.95,
+          warningDuration: 0.78,
+          moveDuration: 0.92,
           initialDelay: 0.55
         },
         {
@@ -1253,22 +1291,44 @@
           startX: 1068,
           endX: 912,
           y: 468,
-          idleDuration: 0.9,
-          warningDuration: 0.75,
-          moveDuration: 0.9,
+          idleDuration: 0.95,
+          warningDuration: 0.78,
+          moveDuration: 0.92,
           initialDelay: 1.35
         }
       ],
+      cargoObstacles: [
+        {
+          id: "cargo-1",
+          label: "Sovereign Ballast Crate",
+          kind: "crate",
+          startX: 486,
+          startY: 320,
+          endX: 750,
+          endY: 320,
+          width: 36,
+          height: 36,
+          periodSeconds: 2.9,
+          phaseOffset: 0
+        }
+      ],
       resources: {
-        maxCapacity: 60,
-        activationCost: 25,
-        regenRate: 6.5,
-        regenDelay: 1.05,
-        lowThresholdRatio: 0.35
+        maxCapacity: 52,
+        activationCost: 19,
+        regenRate: 5.5,
+        regenDelay: 1.1,
+        lowThresholdRatio: 0.36
       },
-      timeLimitSeconds: 180,
+      timeLimitSeconds: 125,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "SOVEREIGN BELL"
+      },
       objective: {
-        title: "Conquer 7/8 Tempest at 140 BPM",
+        title: "Sync Both Lanes (122 & 142 BPM) & Ring Sovereign Bell",
         targetSyncPercent: 100
       }
     }

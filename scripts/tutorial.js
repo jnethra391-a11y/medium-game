@@ -94,15 +94,24 @@
     ctx.restore();
 
     // Floating status badge above bell
-    const badgeText = unlocked ? "RING BELL! (WIN)" : "SYNC FIRST";
-    GM.Renderer.drawRoundedRect(ctx, cx - 56, baseY - 84, 112, 20, 5, {
-      fill: unlocked ? "rgba(12, 68, 72, 0.92)" : "rgba(12, 24, 34, 0.85)",
-      stroke: unlocked ? "#5eead4" : "rgba(212, 166, 86, 0.55)",
-      lineWidth: 1.4
+    const isSovereign = goal.label === "SOVEREIGN BELL";
+    const badgeText = unlocked
+      ? isSovereign
+        ? "RING SOVEREIGN!"
+        : "RING BELL! (WIN)"
+      : "SYNC FIRST";
+    GM.Renderer.drawRoundedRect(ctx, cx - 58, baseY - 84, 116, 20, 5, {
+      fill: unlocked
+        ? isSovereign
+          ? "rgba(88, 52, 14, 0.94)"
+          : "rgba(12, 68, 72, 0.92)"
+        : "rgba(12, 24, 34, 0.85)",
+      stroke: unlocked ? (isSovereign ? "#f6bd60" : "#5eead4") : "rgba(212, 166, 86, 0.55)",
+      lineWidth: 1.5
     });
     GM.Renderer.drawText(ctx, badgeText, cx, baseY - 70, {
       font: "800 10.5px system-ui, sans-serif",
-      color: unlocked ? "#ccfbf1" : "#e2c185",
+      color: unlocked ? (isSovereign ? "#fef08a" : "#ccfbf1") : "#e2c185",
       align: "center"
     });
 

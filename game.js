@@ -100,8 +100,15 @@
     }
     const timeBonus = Math.round(state.remainingTime * 10);
     state.score += 500 + activeLevel.difficulty * 150 + timeBonus;
+    if (activeLevel.finalChallenge) {
+      state.score += 1000;
+    }
     GM.Levels.saveProgression(state.progression);
-    state.audio.playLevelWin();
+    if (activeLevel.finalChallenge) {
+      state.audio.playGrandFinale();
+    } else {
+      state.audio.playLevelWin();
+    }
   }
 
   function handleSyncLocked(state, activeLevel) {
@@ -410,27 +417,56 @@
 
   function renderWinOverlay(ctx, state, activeLevel) {
     const hasNext = activeLevel.id < GM.Levels.TOTAL_COUNT;
+    const isFinal = Boolean(activeLevel.finalChallenge || !hasNext);
 
     ctx.save();
-    ctx.fillStyle = "rgba(3, 14, 22, 0.72)";
+    ctx.fillStyle = "rgba(3, 14, 22, 0.76)";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    GM.Renderer.drawRoundedRect(ctx, LOGICAL_WIDTH / 2 - 270, 222, 540, 254, 14, {
-      fill: "rgba(8, 32, 44, 0.95)",
-      stroke: "#5eead4",
-      lineWidth: 2.2
+    GM.Renderer.drawRoundedRect(ctx, LOGICAL_WIDTH / 2 - 285, 210, 570, 274, 16, {
+      fill: isFinal ? "rgba(24, 18, 32, 0.96)" : "rgba(8, 32, 44, 0.95)",
+      stroke: isFinal ? "#f6bd60" : "#5eead4",
+      lineWidth: isFinal ? 2.8 : 2.2
     });
 
-    GM.Renderer.drawText(ctx, "VOYAGE COMPLETE!", LOGICAL_WIDTH / 2, 278, {
-      font: "800 32px system-ui, sans-serif",
-      color: "#5eead4",
-      align: "center"
-    });
+    if (isFinal) {
+      // Golden Sovereign Master emblem above finale title
+      const pulse = 0.5 + 0.5 * Math.sin(state.elapsedTime * 4);
+      ctx.save();
+      ctx.shadowColor = "#f6bd60";
+      ctx.shadowBlur = 16 + pulse * 10;
+      ctx.fillStyle = "#f6bd60";
+      ctx.beginPath();
+      ctx.moveTo(LOGICAL_WIDTH / 2 - 24, 250);
+      ctx.lineTo(LOGICAL_WIDTH / 2 - 18, 228);
+      ctx.lineTo(LOGICAL_WIDTH / 2 - 8, 239);
+      ctx.lineTo(LOGICAL_WIDTH / 2, 222);
+      ctx.lineTo(LOGICAL_WIDTH / 2 + 8, 239);
+      ctx.lineTo(LOGICAL_WIDTH / 2 + 18, 228);
+      ctx.lineTo(LOGICAL_WIDTH / 2 + 24, 250);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name} — Platform Synchronized & Bell Rung!`,
+      isFinal ? "GALLEON MASTER!" : "VOYAGE COMPLETE!",
       LOGICAL_WIDTH / 2,
-      316,
+      isFinal ? 292 : 278,
+      {
+        font: "800 34px system-ui, sans-serif",
+        color: isFinal ? "#f6bd60" : "#5eead4",
+        align: "center"
+      }
+    );
+    GM.Renderer.drawText(
+      ctx,
+      isFinal
+        ? "All 9 Depths Conquered — The Sunken Galleon Beats as One!"
+        : `${activeLevel.code}: ${activeLevel.name} — Platform Synchronized & Bell Rung!`,
+      LOGICAL_WIDTH / 2,
+      328,
       {
         font: "600 15px system-ui, sans-serif",
         color: "#e2f6f8",
@@ -439,12 +475,12 @@
     );
     GM.Renderer.drawText(
       ctx,
-      `Score: ${GM.Hud.formatScore(state.score)}  •  Time Left: ${GM.Hud.formatTimer(state.remainingTime)}  •  Activations: ${state.mechanismActivations}`,
+      `Final Score: ${GM.Hud.formatScore(state.score)}  •  Time Left: ${GM.Hud.formatTimer(state.remainingTime)}  •  Activations: ${state.mechanismActivations}`,
       LOGICAL_WIDTH / 2,
-      352,
+      362,
       {
         font: "500 14px system-ui, sans-serif",
-        color: "#99e9f2",
+        color: isFinal ? "#fde68a" : "#99e9f2",
         align: "center"
       }
     );
@@ -463,10 +499,20 @@
       });
     }
 
-    const rBtn = state.winReplayRect;
+    const rBtn = hasNext
+      ? state.winReplayRect
+      : { x: LOGICAL_WIDTH / 2 - 156, y: 396, width: 144, height: 46 };
+    const mBtn = hasNext
+      ? state.winMenuRect
+      : { x: LOGICAL_WIDTH / 2 + 12, y: 396, width: 144, height: 46 };
+    if (!hasNext) {
+      state.winReplayRect = rBtn;
+      state.winMenuRect = mBtn;
+    }
+
     GM.Renderer.drawRoundedRect(ctx, rBtn.x, rBtn.y, rBtn.width, rBtn.height, 8, {
       fill: state.winReplayHovered ? "rgba(38, 66, 84, 0.94)" : "rgba(18, 40, 56, 0.9)",
-      stroke: "rgba(165, 243, 252, 0.4)",
+      stroke: isFinal ? "#f6bd60" : "rgba(165, 243, 252, 0.4)",
       lineWidth: 1.5
     });
     GM.Renderer.drawText(ctx, "Replay (R)", rBtn.x + rBtn.width / 2, rBtn.y + 29, {
@@ -475,10 +521,9 @@
       align: "center"
     });
 
-    const mBtn = state.winMenuRect;
     GM.Renderer.drawRoundedRect(ctx, mBtn.x, mBtn.y, mBtn.width, mBtn.height, 8, {
       fill: state.winMenuHovered ? "rgba(38, 66, 84, 0.94)" : "rgba(18, 40, 56, 0.9)",
-      stroke: "rgba(165, 243, 252, 0.4)",
+      stroke: isFinal ? "#f6bd60" : "rgba(165, 243, 252, 0.4)",
       lineWidth: 1.5
     });
     GM.Renderer.drawText(ctx, "Menu (Esc)", mBtn.x + mBtn.width / 2, mBtn.y + 29, {

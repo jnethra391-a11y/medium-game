@@ -32,6 +32,7 @@
     return {
       index: idx,
       label: laneCfg.label || `Lane ${idx + 1}`,
+      baseTargetBpm: targetBpm,
       targetBpm: targetBpm,
       minBpm: laneCfg.minBpm || Math.max(40, targetBpm - 24),
       maxBpm: laneCfg.maxBpm || targetBpm + 24,
@@ -249,6 +250,8 @@
         const track = rigging && rigging.tracks && rigging.tracks[i];
         const normPos = track ? track.normPos : 0.5;
         const isSelected = !rigging || rigging.selectedTrackIndex === i;
+        lane.targetBpm =
+          Math.round((lane.baseTargetBpm + tempo.instabilityOffsetBpm) * 10) / 10;
 
         updateClockChannel(lane, normPos, cfg.beatsPerBar, dt, audio, isSelected);
         if (!lane.isSynchronized) {
@@ -533,6 +536,26 @@
         accent,
         tempo.lanes[1].isSynchronized ? "L2 SYNC" : "LANE 2"
       );
+
+      if (tempo.instabilityState === "warning" || tempo.instabilityState === "unstable") {
+        const isUnstable = tempo.instabilityState === "unstable";
+        GM.Renderer.drawRoundedRect(ctx, 640 - 148, 366, 296, 20, 5, {
+          fill: isUnstable ? "rgba(105, 22, 34, 0.92)" : "rgba(92, 44, 12, 0.92)",
+          stroke: isUnstable ? "#fb7185" : "#fbbf24",
+          lineWidth: 1.4
+        });
+        GM.Renderer.drawText(
+          ctx,
+          isUnstable ? "TEMPEST SURGE: CADENCES SHIFTING!" : "TEMPO INSTABILITY INCOMING!",
+          640,
+          380,
+          {
+            font: "800 10px system-ui, sans-serif",
+            color: "#ffffff",
+            align: "center"
+          }
+        );
+      }
       return;
     }
 
