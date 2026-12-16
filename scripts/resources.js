@@ -19,6 +19,10 @@
       regenDelayTimer: 0,
       insufficientTimer: 0,
       spendFlashTimer: 0,
+      burnoutStrikes: 0,
+      maxBurnoutStrikes: 3,
+      zeroStallTimer: 0,
+      depleted: false,
       isLow: false,
       elapsed: 0
     };
@@ -45,6 +49,10 @@
     }
 
     system.insufficientTimer = 0.85;
+    system.burnoutStrikes += 1;
+    if (system.burnoutStrikes >= system.maxBurnoutStrikes) {
+      system.depleted = true;
+    }
     if (audio) {
       audio.playDenied();
     }
@@ -71,6 +79,21 @@
         system.maxCapacity,
         system.current + system.regenRate * rateMultiplier * dt
       );
+    }
+
+    // Reset burnout overload strikes once steam recovers above 55% capacity
+    if (system.burnoutStrikes > 0 && system.current >= system.maxCapacity * 0.55) {
+      system.burnoutStrikes = 0;
+    }
+
+    // If steam remains completely at 0 without recovering, mark depleted
+    if (system.current <= 0.01) {
+      system.zeroStallTimer += dt;
+      if (system.zeroStallTimer >= 2.0) {
+        system.depleted = true;
+      }
+    } else {
+      system.zeroStallTimer = 0;
     }
 
     system.displayCurrent +=
@@ -162,14 +185,14 @@
       const alpha = Math.min(1, system.insufficientTimer * 1.4);
       ctx.save();
       ctx.globalAlpha = alpha;
-      GM.Renderer.drawRoundedRect(ctx, canvasWidth / 2 - 190, 84, 380, 26, 6, {
+      GM.Renderer.drawRoundedRect(ctx, canvasWidth / 2 - 220, 84, 440, 26, 6, {
         fill: "rgba(105, 20, 32, 0.9)",
         stroke: "#fb7185",
         lineWidth: 1.6
       });
       GM.Renderer.drawText(
         ctx,
-        `INSUFFICIENT STEAM! Need ${system.activationCost} (Recovering...)`,
+        `INSUFFICIENT STEAM! Need ${system.activationCost} (Overload ${system.burnoutStrikes}/${system.maxBurnoutStrikes})`,
         canvasWidth / 2,
         101,
         {

@@ -201,7 +201,7 @@
     // 5. Suit Integrity
     renderSuitHearts(ctx, state.player, 792, rowY + 18);
 
-    // 6. Navigation / Advance Buttons
+    // 6. Navigation / Pause / Advance Buttons
     const levelReadyToAdvance =
       (state.goal ? state.levelWon : state.tempo.syncLocked) &&
       GM.Levels.isLevelUnlocked(state.progression, activeLevel.id + 1);
@@ -230,6 +230,36 @@
         {
           font: "700 12px system-ui, sans-serif",
           color: "#041a29",
+          align: "center"
+        }
+      );
+    }
+
+    const pauseBtn = state.pauseRect;
+    if (pauseBtn) {
+      GM.Renderer.drawRoundedRect(
+        ctx,
+        pauseBtn.x,
+        pauseBtn.y,
+        pauseBtn.width,
+        pauseBtn.height,
+        6,
+        {
+          fill: state.pauseHovered
+            ? "rgba(38, 86, 104, 0.94)"
+            : "rgba(12, 42, 58, 0.88)",
+          stroke: state.pauseHovered ? accent : "rgba(165, 243, 252, 0.35)",
+          lineWidth: 1.4
+        }
+      );
+      GM.Renderer.drawText(
+        ctx,
+        "Pause (P)",
+        pauseBtn.x + pauseBtn.width / 2,
+        pauseBtn.y + 18,
+        {
+          font: "600 12px system-ui, sans-serif",
+          color: "#eef9fa",
           align: "center"
         }
       );
