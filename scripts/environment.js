@@ -33,6 +33,11 @@
     { id: "starboard-hull-wall", x: 1184, y: 112, width: 96, height: 608 }
   ]);
 
+  const SOLID_OBJECTS = Object.freeze([
+    { id: "port-barrels", x: 260, y: 552, width: 74, height: 52, kind: "barrel" },
+    { id: "starboard-barrels-crates", x: 1020, y: 554, width: 84, height: 50, kind: "crate" }
+  ]);
+
   function seededRandom(seed) {
     let s = seed % 2147483647;
     if (s <= 0) s += 2147483646;
@@ -798,6 +803,7 @@
     update: updateEnvironment,
     render: renderEnvironment,
     getPlatforms: () => PLATFORMS,
-    getWallBounds: () => WALL_BOUNDS
+    getWallBounds: () => WALL_BOUNDS,
+    getSolidObjects: () => SOLID_OBJECTS
   };
 })(window);

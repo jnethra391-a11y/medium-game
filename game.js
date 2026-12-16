@@ -19,6 +19,7 @@
       activeLevelId: GM.Levels.getPlayTargetLevelId(progression),
       audio: GM.Audio.createManager(),
       environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
+      player: GM.Player.create(),
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       backToMenuRect: { x: LOGICAL_WIDTH - 166, y: 18, width: 144, height: 34 },
       backToMenuHovered: false
@@ -35,6 +36,7 @@
     GM.Levels.saveProgression(state.progression);
     state.beatTimer = 0;
     state.beatCount = 0;
+    state.player = GM.Player.create();
     state.screen = "playing";
   }
 
@@ -65,6 +67,8 @@
       state.beatCount += 1;
     }
 
+    GM.Player.update(state.player, input, dt);
+
     if (input.wasKeyPressed("Escape")) {
       state.audio.playClick();
       state.screen = "menu";
@@ -93,7 +97,7 @@
 
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  ${activeLevel.timeSignature.beatsPerBar}/${activeLevel.timeSignature.beatUnit}`,
+      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  Move: A/D or ←/→  •  Hop: W/↑`,
       34,
       40,
       {
@@ -131,6 +135,7 @@
         activeLevel
       );
     } else {
+      GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);
     }
   }
