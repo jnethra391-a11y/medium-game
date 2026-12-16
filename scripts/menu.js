@@ -85,10 +85,34 @@
     const backButton = {
       id: "back",
       label: "Back to Menu",
-      x: (width - 220) / 2,
-      y: height - 92,
-      width: 220,
-      height: 46,
+      x: (width - 210) / 2,
+      y: height - 98,
+      width: 210,
+      height: 44,
+      hover: 0,
+      press: 0,
+      ripple: 0
+    };
+
+    const devModeButton = {
+      id: "dev-mode",
+      label: "Dev Test: Off",
+      x: 146,
+      y: height - 96,
+      width: 196,
+      height: 40,
+      hover: 0,
+      press: 0,
+      ripple: 0
+    };
+
+    const resetProgressButton = {
+      id: "reset-save",
+      label: "Reset Progress",
+      x: width - 146 - 196,
+      y: height - 96,
+      width: 196,
+      height: 40,
       hover: 0,
       press: 0,
       ripple: 0
@@ -113,9 +137,13 @@
       focusedIndex: 0,
       lastHoveredId: null,
       activePressedId: null,
+      lockedNoticeText: "",
+      lockedNoticeTimer: 0,
       mainButtons: mainButtons,
       levelCards: levelCards,
       backButton: backButton,
+      devModeButton: devModeButton,
+      resetProgressButton: resetProgressButton,
       closeHowToButton: closeHowToButton
     };
   }
@@ -191,7 +219,11 @@
   function updateMenu(menu, input, dt, progression, audio, callbacks) {
     const pointer = input.getPointer();
 
-    // Sync Sound button label & Play sub-label
+    if (menu.lockedNoticeTimer > 0) {
+      menu.lockedNoticeTimer = Math.max(0, menu.lockedNoticeTimer - dt);
+    }
+
+    // Sync Sound button label, Play sub-label & Dev Test button label
     const soundBtn = menu.mainButtons.find((b) => b.id === "sound");
     if (soundBtn && audio) {
       soundBtn.label = audio.isEnabled() ? "Sound: On" : "Sound: Off";
@@ -200,11 +232,20 @@
     const playBtn = menu.mainButtons.find((b) => b.id === "play");
     if (playBtn) {
       const targetId = GM.Levels.getPlayTargetLevelId(progression);
-      playBtn.label =
-        progression && progression.hasSave && targetId > 1
-          ? `Play (Level ${targetId})`
-          : "Play";
+      if (progression && progression.gameCompleted) {
+        playBtn.label = "Play (Mastered • Replay L9)";
+      } else {
+        playBtn.label =
+          progression && progression.hasSave && targetId > 1
+            ? `Play (Level ${targetId})`
+            : "Play";
+      }
     }
+
+    menu.devModeButton.label =
+      progression && progression.devTestMode
+        ? "Dev Test: All Open"
+        : "Dev Test: Off";
 
     if (menu.subScreen === "main") {
       if (input.wasKeyPressed("ArrowDown") || input.wasKeyPressed("KeyS")) {
@@ -236,13 +277,21 @@
       let hoveredCardId = null;
       for (let i = 0; i < menu.levelCards.length; i += 1) {
         const card = menu.levelCards[i];
-        const unlocked = progression.unlockedIds.has(card.levelId);
+        const unlocked = GM.Levels.isLevelUnlocked(progression, card.levelId);
         const hit = pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, card);
+
         if (hit && unlocked) {
           hoveredCardId = `card-${card.levelId}`;
         }
-        if (hit && unlocked && pointer.justPressed) {
-          menu.activePressedId = `card-${card.levelId}`;
+        if (hit && pointer.justPressed) {
+          if (unlocked) {
+            menu.activePressedId = `card-${card.levelId}`;
+          } else {
+            // Strictly prevent access to locked levels and notify player
+            if (audio) audio.playDenied();
+            menu.lockedNoticeText = `Level ${card.levelId} is LOCKED — Complete Level ${card.levelId - 1} to unlock!`;
+            menu.lockedNoticeTimer = 2.4;
+          }
         }
         const isPressed =
           menu.activePressedId === `card-${card.levelId}` && pointer.isDown && hit;
@@ -267,9 +316,29 @@
         menu.lastHoveredId = hoveredCardId;
       }
 
-      updateButtonList(menu, [menu.backButton], pointer, audio, dt, () => {
-        menu.subScreen = "main";
-      });
+      updateButtonList(
+        menu,
+        [menu.backButton, menu.devModeButton, menu.resetProgressButton],
+        pointer,
+        audio,
+        dt,
+        (btn) => {
+          if (btn.id === "back") {
+            menu.subScreen = "main";
+          } else if (btn.id === "dev-mode") {
+            const next = !progression.devTestMode;
+            GM.Levels.setDevTestMode(progression, next);
+            menu.lockedNoticeText = next
+              ? "Developer Testing Mode ON — All 9 levels temporarily unlocked."
+              : "Developer Testing Mode OFF — Normal progression restored.";
+            menu.lockedNoticeTimer = 2.6;
+          } else if (btn.id === "reset-save") {
+            GM.Levels.resetProgression(progression);
+            menu.lockedNoticeText = "Saved progress reset — Level 1 unlocked.";
+            menu.lockedNoticeTimer = 2.4;
+          }
+        }
+      );
     } else if (menu.subScreen === "howto") {
       if (
         input.wasKeyPressed("Escape") ||
@@ -417,8 +486,27 @@
     );
   }
 
-  function renderMainScreen(ctx, menu, elapsed, accentColor) {
+  function renderMainScreen(ctx, menu, elapsed, progression, accentColor) {
     renderTitleBanner(ctx, menu.width, elapsed, accentColor);
+
+    if (progression && progression.gameCompleted) {
+      GM.Renderer.drawRoundedRect(ctx, menu.width / 2 - 205, 240, 410, 24, 12, {
+        fill: "rgba(92, 58, 16, 0.88)",
+        stroke: "#f6bd60",
+        lineWidth: 1.4
+      });
+      GM.Renderer.drawText(
+        ctx,
+        "★ ALL 9 LEVELS COMPLETED — GALLEON MASTER ★",
+        menu.width / 2,
+        256,
+        {
+          font: "800 11.5px system-ui, sans-serif",
+          color: "#fde68a",
+          align: "center"
+        }
+      );
+    }
 
     for (let i = 0; i < menu.mainButtons.length; i += 1) {
       const btn = menu.mainButtons[i];
@@ -438,35 +526,61 @@
     );
   }
 
+  function drawPadlockIcon(ctx, x, y, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(x, y - 4, 4.5, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillRect(x - 6, y - 4, 12, 9);
+    ctx.restore();
+  }
+
   function renderLevelSelection(ctx, menu, progression, accentColor) {
-    GM.Renderer.drawRoundedRect(ctx, 110, 64, menu.width - 220, menu.height - 116, 16, {
-      fill: "rgba(3, 16, 26, 0.84)",
-      stroke: "rgba(116, 232, 224, 0.34)",
-      lineWidth: 1.5
+    GM.Renderer.drawRoundedRect(ctx, 110, 56, menu.width - 220, menu.height - 102, 16, {
+      fill: "rgba(3, 16, 26, 0.86)",
+      stroke: progression.gameCompleted ? "#f6bd60" : "rgba(116, 232, 224, 0.34)",
+      lineWidth: progression.gameCompleted ? 1.8 : 1.5
     });
 
-    GM.Renderer.drawText(ctx, "SELECT A VOYAGE", menu.width / 2, 118, {
-      font: "800 32px system-ui, sans-serif",
+    GM.Renderer.drawText(ctx, "SELECT A VOYAGE", menu.width / 2, 108, {
+      font: "800 30px system-ui, sans-serif",
       color: "#f2fafb",
       align: "center"
     });
-    GM.Renderer.drawText(
-      ctx,
-      "Choose an unlocked depth to board the sunken galleon",
-      menu.width / 2,
-      148,
-      {
-        font: "400 15px system-ui, sans-serif",
-        color: accentColor,
+
+    const completedCount = progression.completedIds.size;
+    const subMsg = progression.gameCompleted
+      ? `ALL ${GM.Levels.TOTAL_COUNT} LEVELS COMPLETED! Replay any voyage below.`
+      : `Progress: ${completedCount}/${GM.Levels.TOTAL_COUNT} Cleared  •  Complete each level to unlock the next`;
+
+    GM.Renderer.drawText(ctx, subMsg, menu.width / 2, 136, {
+      font: "600 14px system-ui, sans-serif",
+      color: progression.gameCompleted ? "#f6bd60" : accentColor,
+      align: "center"
+    });
+
+    if (menu.lockedNoticeTimer > 0 && menu.lockedNoticeText) {
+      GM.Renderer.drawRoundedRect(ctx, menu.width / 2 - 250, 148, 500, 26, 6, {
+        fill: "rgba(96, 30, 24, 0.92)",
+        stroke: "#fbbf24",
+        lineWidth: 1.4
+      });
+      GM.Renderer.drawText(ctx, menu.lockedNoticeText, menu.width / 2, 165, {
+        font: "700 12px system-ui, sans-serif",
+        color: "#fef08a",
         align: "center"
-      }
-    );
+      });
+    }
 
     for (let i = 0; i < menu.levelCards.length; i += 1) {
       const card = menu.levelCards[i];
       const lvl = GM.Levels.getById(card.levelId);
-      const unlocked = progression.unlockedIds.has(lvl.id);
-      const completed = progression.completedIds.has(lvl.id);
+      const unlocked = GM.Levels.isLevelUnlocked(progression, lvl.id);
+      const completed = GM.Levels.isLevelCompleted(progression, lvl.id);
+      const bestScore = progression.bestScores && progression.bestScores[lvl.id];
 
       const scale = unlocked ? 1 + card.hover * 0.03 - card.press * 0.03 : 1;
       const cx = card.x + card.width / 2;
@@ -483,48 +597,64 @@
         fill: unlocked
           ? card.hover > 0.2
             ? "rgba(21, 68, 86, 0.94)"
-            : "rgba(11, 38, 52, 0.88)"
-          : "rgba(7, 20, 30, 0.72)",
+            : completed
+              ? "rgba(10, 44, 52, 0.9)"
+              : "rgba(11, 38, 52, 0.88)"
+          : "rgba(6, 16, 24, 0.78)",
         stroke: unlocked
           ? card.hover > 0.2
             ? lvl.palette.accent
-            : "rgba(153, 246, 228, 0.35)"
-          : "rgba(120, 145, 160, 0.2)",
+            : completed
+              ? "#5eead4"
+              : "rgba(153, 246, 228, 0.38)"
+          : "rgba(100, 120, 135, 0.22)",
         lineWidth: unlocked && card.hover > 0.2 ? 2.2 : 1.2
       });
 
       GM.Renderer.drawText(ctx, lvl.code, rx + 16, ry + 26, {
         font: "700 12px system-ui, sans-serif",
-        color: unlocked ? lvl.palette.accent : "#5e7585"
+        color: unlocked ? lvl.palette.accent : "#4c6270"
       });
 
-      const statusLabel = completed ? "CLEARED" : unlocked ? "UNLOCKED" : "LOCKED";
+      if (!unlocked) {
+        drawPadlockIcon(ctx, rx + card.width - 74, ry + 23, "#647a88");
+      }
+
+      const statusLabel = completed
+        ? "CLEARED ★"
+        : unlocked
+          ? progression.devTestMode && !progression.unlockedIds.has(lvl.id)
+            ? "DEV OPEN"
+            : "UNLOCKED"
+          : "LOCKED";
       GM.Renderer.drawText(ctx, statusLabel, rx + card.width - 16, ry + 26, {
         font: "700 11px system-ui, sans-serif",
-        color: completed ? "#5eead4" : unlocked ? "#cbd8e4" : "#5e7585",
+        color: completed ? "#5eead4" : unlocked ? "#cbd8e4" : "#647a88",
         align: "right"
       });
 
       GM.Renderer.drawText(ctx, lvl.name, rx + 16, ry + 54, {
-        font: "700 17px system-ui, sans-serif",
-        color: unlocked ? "#ffffff" : "#778b99"
+        font: "700 16.5px system-ui, sans-serif",
+        color: unlocked ? "#ffffff" : "#687b88"
       });
 
-      GM.Renderer.drawText(
-        ctx,
-        `${lvl.bpm} BPM  •  ${lvl.timeSignature.beatsPerBar}/${lvl.timeSignature.beatUnit}`,
-        rx + 16,
-        ry + 80,
-        {
-          font: "500 13px system-ui, sans-serif",
-          color: unlocked ? "#a9d4dc" : "#596d7a"
-        }
-      );
+      const detailLine = !unlocked
+        ? `Clear Level ${lvl.id - 1} to unlock`
+        : completed && bestScore
+          ? `${lvl.bpm} BPM  •  Best: ${bestScore.toLocaleString("en-US")} (Replay)`
+          : `${lvl.bpm} BPM  •  ${lvl.timeSignature.beatsPerBar}/${lvl.timeSignature.beatUnit}`;
+
+      GM.Renderer.drawText(ctx, detailLine, rx + 16, ry + 80, {
+        font: "500 12.5px system-ui, sans-serif",
+        color: unlocked ? (completed ? "#99f6e4" : "#a9d4dc") : "#4f6472"
+      });
 
       ctx.restore();
     }
 
+    drawStyledButton(ctx, menu.devModeButton, progression.devTestMode ? "#f6bd60" : accentColor, false);
     drawStyledButton(ctx, menu.backButton, accentColor, false);
+    drawStyledButton(ctx, menu.resetProgressButton, "#fb7185", false);
   }
 
   function renderHowToPlay(ctx, menu, accentColor) {
@@ -597,7 +727,7 @@
       (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
 
     if (menu.subScreen === "main") {
-      renderMainScreen(ctx, menu, elapsed, accentColor);
+      renderMainScreen(ctx, menu, elapsed, progression, accentColor);
     } else if (menu.subScreen === "levels") {
       renderLevelSelection(ctx, menu, progression, accentColor);
     } else if (menu.subScreen === "howto") {

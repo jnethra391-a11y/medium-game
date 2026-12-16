@@ -52,12 +52,19 @@
 
   function startLevel(state, levelId, preserveScore) {
     const level = GM.Levels.getById(levelId);
-    if (!level) return;
+    if (!level) return false;
+
+    // Strictly prevent access to locked levels unless unlocked legitimately or via Dev Test Mode
+    if (!GM.Levels.isLevelUnlocked(state.progression, level.id)) {
+      if (state.audio) state.audio.playDenied();
+      return false;
+    }
 
     state.activeLevelId = level.id;
     state.progression.currentLevelId = level.id;
-    state.progression.unlockedIds.add(level.id);
-    GM.Levels.saveProgression(state.progression);
+    if (!state.progression.devTestMode) {
+      GM.Levels.saveProgression(state.progression);
+    }
 
     state.tempo = GM.Tempo.create(level);
     state.platforms = GM.Platforms.create(level);
@@ -91,16 +98,12 @@
     if (state.levelWon || state.levelFailed) return;
     state.levelWon = true;
     state.objectiveProgress = 1;
-    state.progression.completedIds.add(activeLevel.id);
-    if (activeLevel.id < GM.Levels.TOTAL_COUNT) {
-      state.progression.unlockedIds.add(activeLevel.id + 1);
-    }
     const timeBonus = Math.round(state.remainingTime * 10);
     state.score += 500 + activeLevel.difficulty * 150 + timeBonus;
     if (activeLevel.finalChallenge || activeLevel.id === GM.Levels.TOTAL_COUNT) {
       state.score += 1000;
     }
-    GM.Levels.saveProgression(state.progression);
+    GM.Levels.markLevelCompleted(state.progression, activeLevel.id, state.score);
     GM.CompletionPopup.open(state.completionPopup, activeLevel.id);
     if (activeLevel.finalChallenge || activeLevel.id === GM.Levels.TOTAL_COUNT) {
       state.audio.playGrandFinale();
@@ -361,7 +364,9 @@
       return;
     }
 
-    const levelReadyToAdvance = state.goal ? state.levelWon : state.tempo.syncLocked;
+    const levelReadyToAdvance =
+      (state.goal ? state.levelWon : state.tempo.syncLocked) &&
+      GM.Levels.isLevelUnlocked(state.progression, activeLevel.id + 1);
 
     if (
       levelReadyToAdvance &&

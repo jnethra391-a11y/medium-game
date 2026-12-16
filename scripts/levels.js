@@ -1369,7 +1369,9 @@
     const defaultUnlocked = LEVELS.filter((lvl) => lvl.unlockedByDefault).map((lvl) => lvl.id);
     const unlockedIds = new Set(defaultUnlocked);
     const completedIds = new Set();
+    const bestScores = {};
     let hasSave = false;
+    let gameCompleted = false;
 
     try {
       const raw = global.localStorage.getItem(PROGRESSION_STORAGE_KEY);
@@ -1385,11 +1387,24 @@
             if (getLevelById(id)) completedIds.add(Number(id));
           });
         }
+        if (parsed.bestScores && typeof parsed.bestScores === "object") {
+          Object.keys(parsed.bestScores).forEach((key) => {
+            const lvlId = Number(key);
+            const val = Number(parsed.bestScores[key]);
+            if (getLevelById(lvlId) && Number.isFinite(val) && val >= 0) {
+              bestScores[lvlId] = val;
+            }
+          });
+        }
         hasSave = Boolean(parsed.hasSave);
+        gameCompleted = Boolean(parsed.gameCompleted) || completedIds.has(LEVELS.length);
       }
     } catch (_err) {
       // Fall back to default new-game progression
     }
+
+    // Level 1 is always unlocked initially
+    unlockedIds.add(1);
 
     const highestUnlocked = getHighestUnlockedLevelId(unlockedIds);
 
@@ -1398,7 +1413,10 @@
       currentLevelId: highestUnlocked,
       unlockedIds: unlockedIds,
       completedIds: completedIds,
-      hasSave: hasSave
+      bestScores: bestScores,
+      hasSave: hasSave,
+      gameCompleted: gameCompleted,
+      devTestMode: false
     };
   }
 
@@ -1412,6 +1430,19 @@
     return highest;
   }
 
+  function isLevelUnlocked(progression, levelId) {
+    const id = Number(levelId);
+    if (!getLevelById(id)) return false;
+    if (!progression) return id === 1;
+    if (progression.devTestMode) return true;
+    return progression.unlockedIds.has(id);
+  }
+
+  function isLevelCompleted(progression, levelId) {
+    if (!progression) return false;
+    return progression.completedIds.has(Number(levelId));
+  }
+
   function saveProgression(progression) {
     if (!progression) return;
     progression.hasSave = true;
@@ -1420,10 +1451,61 @@
         PROGRESSION_STORAGE_KEY,
         JSON.stringify({
           hasSave: true,
-          unlockedIds: Array.from(progression.unlockedIds),
-          completedIds: Array.from(progression.completedIds)
+          gameCompleted: Boolean(progression.gameCompleted),
+          unlockedIds: Array.from(progression.unlockedIds).sort((a, b) => a - b),
+          completedIds: Array.from(progression.completedIds).sort((a, b) => a - b),
+          bestScores: progression.bestScores || {}
         })
       );
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function markLevelCompleted(progression, levelId, score) {
+    if (!progression) return;
+    const id = Number(levelId);
+    if (!getLevelById(id)) return;
+
+    progression.unlockedIds.add(id);
+    progression.completedIds.add(id);
+
+    if (id < LEVELS.length) {
+      progression.unlockedIds.add(id + 1);
+    }
+
+    if (typeof score === "number" && Number.isFinite(score)) {
+      const rounded = Math.max(0, Math.floor(score));
+      const prev = progression.bestScores[id] || 0;
+      if (rounded > prev) {
+        progression.bestScores[id] = rounded;
+      }
+    }
+
+    if (id === LEVELS.length || progression.completedIds.size >= LEVELS.length) {
+      progression.gameCompleted = true;
+    }
+
+    progression.currentLevelId = getHighestUnlockedLevelId(progression.unlockedIds);
+    saveProgression(progression);
+  }
+
+  function setDevTestMode(progression, enabled) {
+    if (!progression) return false;
+    progression.devTestMode = Boolean(enabled);
+    return progression.devTestMode;
+  }
+
+  function resetProgression(progression) {
+    if (!progression) return;
+    progression.unlockedIds = new Set([1]);
+    progression.completedIds = new Set();
+    progression.bestScores = {};
+    progression.currentLevelId = 1;
+    progression.hasSave = false;
+    progression.gameCompleted = false;
+    try {
+      global.localStorage.removeItem(PROGRESSION_STORAGE_KEY);
     } catch (_err) {
       // Ignore storage errors
     }
@@ -1443,6 +1525,11 @@
     getBeatIntervalSeconds: getBeatIntervalSeconds,
     createProgression: createLevelProgression,
     saveProgression: saveProgression,
+    markLevelCompleted: markLevelCompleted,
+    isLevelUnlocked: isLevelUnlocked,
+    isLevelCompleted: isLevelCompleted,
+    setDevTestMode: setDevTestMode,
+    resetProgression: resetProgression,
     getPlayTargetLevelId: getPlayTargetLevelId
   };
 })(window);
