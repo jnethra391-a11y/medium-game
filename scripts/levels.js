@@ -30,7 +30,15 @@
         biolumColor: "#5eead4",
         currentSpeed: 1.0
       },
-      mechanics: ["basic-pulse"]
+      mechanics: ["basic-pulse"],
+      tempoSync: {
+        targetBpm: 80,
+        minBpm: 56,
+        maxBpm: 104,
+        bpmTolerance: 3.5,
+        syncHoldSeconds: 3.0,
+        initialWeights: [0.24, 0.5]
+      }
     },
     {
       id: 2,
@@ -54,7 +62,15 @@
         biolumColor: "#2dd4bf",
         currentSpeed: 1.15
       },
-      mechanics: ["basic-pulse", "syncopated-buoys"]
+      mechanics: ["basic-pulse", "syncopated-buoys"],
+      tempoSync: {
+        targetBpm: 90,
+        minBpm: 62,
+        maxBpm: 118,
+        bpmTolerance: 3.2,
+        syncHoldSeconds: 3.5,
+        initialWeights: [0.78, 0.35]
+      }
     },
     {
       id: 3,
@@ -78,7 +94,15 @@
         biolumColor: "#38bdf8",
         currentSpeed: 1.25
       },
-      mechanics: ["triple-meter", "wind-gusts"]
+      mechanics: ["triple-meter", "wind-gusts"],
+      tempoSync: {
+        targetBpm: 96,
+        minBpm: 66,
+        maxBpm: 126,
+        bpmTolerance: 3.0,
+        syncHoldSeconds: 4.0,
+        initialWeights: [0.2, 0.7]
+      }
     },
     {
       id: 4,
@@ -102,7 +126,15 @@
         biolumColor: "#f0c987",
         currentSpeed: 0.9
       },
-      mechanics: ["audio-cues", "visibility-fog"]
+      mechanics: ["audio-cues", "visibility-fog"],
+      tempoSync: {
+        targetBpm: 102,
+        minBpm: 72,
+        maxBpm: 132,
+        bpmTolerance: 2.8,
+        syncHoldSeconds: 4.0,
+        initialWeights: [0.82, 0.22]
+      }
     },
     {
       id: 5,
@@ -126,7 +158,15 @@
         biolumColor: "#f59e0b",
         currentSpeed: 1.35
       },
-      mechanics: ["broadside-volleys", "lane-shifts"]
+      mechanics: ["broadside-volleys", "lane-shifts"],
+      tempoSync: {
+        targetBpm: 112,
+        minBpm: 80,
+        maxBpm: 144,
+        bpmTolerance: 2.6,
+        syncHoldSeconds: 4.5,
+        initialWeights: [0.18, 0.68]
+      }
     },
     {
       id: 6,
@@ -150,7 +190,15 @@
         biolumColor: "#67e8f9",
         currentSpeed: 1.5
       },
-      mechanics: ["odd-meter", "whirlpool-drift"]
+      mechanics: ["odd-meter", "whirlpool-drift"],
+      tempoSync: {
+        targetBpm: 116,
+        minBpm: 84,
+        maxBpm: 148,
+        bpmTolerance: 2.4,
+        syncHoldSeconds: 4.5,
+        initialWeights: [0.74, 0.72]
+      }
     },
     {
       id: 7,
@@ -174,7 +222,15 @@
         biolumColor: "#7bdff2",
         currentSpeed: 1.65
       },
-      mechanics: ["tempo-surges", "storm-gusts"]
+      mechanics: ["tempo-surges", "storm-gusts"],
+      tempoSync: {
+        targetBpm: 124,
+        minBpm: 90,
+        maxBpm: 158,
+        bpmTolerance: 2.2,
+        syncHoldSeconds: 5.0,
+        initialWeights: [0.22, 0.25]
+      }
     },
     {
       id: 8,
@@ -198,7 +254,15 @@
         biolumColor: "#5eead4",
         currentSpeed: 1.8
       },
-      mechanics: ["compound-meter", "maelstrom-pull"]
+      mechanics: ["compound-meter", "maelstrom-pull"],
+      tempoSync: {
+        targetBpm: 132,
+        minBpm: 96,
+        maxBpm: 168,
+        bpmTolerance: 2.0,
+        syncHoldSeconds: 5.0,
+        initialWeights: [0.85, 0.18]
+      }
     },
     {
       id: 9,
@@ -222,7 +286,15 @@
         biolumColor: "#f6bd60",
         currentSpeed: 2.0
       },
-      mechanics: ["polyrhythm", "tempo-modulation", "storm-boss"]
+      mechanics: ["polyrhythm", "tempo-modulation", "storm-boss"],
+      tempoSync: {
+        targetBpm: 140,
+        minBpm: 100,
+        maxBpm: 180,
+        bpmTolerance: 1.8,
+        syncHoldSeconds: 5.5,
+        initialWeights: [0.15, 0.85]
+      }
     }
   ]);
 

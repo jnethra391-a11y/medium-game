@@ -3,20 +3,25 @@
 
   const GM = (global.GalleonMetronome = global.GalleonMetronome || {});
 
-  function createRiggingSystem() {
+  function createRiggingSystem(level) {
+    const initial =
+      (level && level.tempoSync && level.tempoSync.initialWeights) || [0.5, 0.5];
+    const pos1 = clampNorm(initial[0] !== undefined ? initial[0] : 0.5);
+    const pos2 = clampNorm(initial[1] !== undefined ? initial[1] : 0.5);
+
     const tracks = [
       {
         id: "upper",
         index: 1,
         label: "Upper Main Rigging",
         x: 220,
-        y: 112,
+        y: 114,
         width: 840,
-        pulleyRadius: 15,
-        pendulumLength: 52,
-        weightRadius: 17,
-        normPos: 0.5, // 0..1 along track
-        targetNormPos: 0.5,
+        pulleyRadius: 14,
+        pendulumLength: 36,
+        weightRadius: 14,
+        normPos: pos1,
+        targetNormPos: pos1,
         velocityX: 0,
         pulleyAngle: 0,
         ropeOffset: 0,
@@ -29,13 +34,13 @@
         index: 2,
         label: "Lower Ballast Track",
         x: 300,
-        y: 204,
+        y: 208,
         width: 680,
-        pulleyRadius: 13,
-        pendulumLength: 44,
-        weightRadius: 15,
-        normPos: 0.5,
-        targetNormPos: 0.5,
+        pulleyRadius: 12,
+        pendulumLength: 36,
+        weightRadius: 13,
+        normPos: pos2,
+        targetNormPos: pos2,
         velocityX: 0,
         pulleyAngle: 0,
         ropeOffset: 0,
@@ -81,7 +86,7 @@
     return `${percent}% (${side})`;
   }
 
-  function updateRigging(rigging, input, dt, beatState, audio) {
+  function updateRigging(rigging, input, dt, tempoState, audio) {
     const pointer = input.getPointer();
 
     // Switch active track via Tab or 1/2 keys
@@ -144,9 +149,10 @@
     if (keyLeft && !keyRight) keyDir = -1;
     else if (keyRight && !keyLeft) keyDir = 1;
 
-    const beatInterval = beatState.beatInterval || 0.75;
-    const beatPhase =
-      (beatState.beatTimer / beatInterval + (beatState.beatCount % 2)) * Math.PI;
+    const pendulumPhase =
+      tempoState && tempoState.pendulumPhase !== undefined
+        ? tempoState.pendulumPhase
+        : 0;
 
     for (let i = 0; i < rigging.tracks.length; i += 1) {
       const track = rigging.tracks[i];
@@ -174,10 +180,8 @@
       track.pulleyAngle += dx / track.pulleyRadius;
       track.ropeOffset = (track.ropeOffset + dx) % 24;
 
-      // Metronome pendulum swing (amplitude slightly shaped by ballast offset)
-      const trimFactor = 1 + (track.normPos - 0.5) * 0.35;
-      const baseSwing = Math.sin(beatPhase + i * Math.PI) * 0.42 * trimFactor;
-      track.swingAngle = baseSwing;
+      // Pendulum swing driven directly by the BPM-based pendulum clock
+      track.swingAngle = Math.sin(pendulumPhase + i * Math.PI) * 0.44;
 
       // Inertia lag tilt when weight slides horizontally
       const targetTilt = Math.max(-0.32, Math.min(0.32, -track.velocityX * 0.00055));
@@ -360,13 +364,13 @@
 
     // Live position readout badge right above the carriage
     const posText = `W${track.index}: ${Math.round(track.normPos * 100)}%`;
-    GM.Renderer.drawRoundedRect(ctx, bob.cx - 40, track.y - 35, 80, 18, 4, {
-      fill: "rgba(4, 18, 28, 0.86)",
+    GM.Renderer.drawRoundedRect(ctx, bob.cx - 36, track.y - 31, 72, 16, 4, {
+      fill: "rgba(4, 18, 28, 0.88)",
       stroke: isSelected ? accentColor : "rgba(165, 243, 252, 0.3)",
       lineWidth: 1
     });
-    GM.Renderer.drawText(ctx, posText, bob.cx, track.y - 22, {
-      font: "700 11px system-ui, sans-serif",
+    GM.Renderer.drawText(ctx, posText, bob.cx, track.y - 19, {
+      font: "700 10.5px system-ui, sans-serif",
       color: isSelected ? accentColor : "#d8f2f5",
       align: "center"
     });
@@ -374,44 +378,12 @@
     ctx.restore();
   }
 
-  function renderTelemetryBar(ctx, rigging, accentColor, beatGlow) {
-    const selected = rigging.tracks[rigging.selectedTrackIndex];
-    const barW = 540;
-    const barX = (1280 - barW) / 2;
-    const barY = 62;
-
-    GM.Renderer.drawRoundedRect(ctx, barX, barY, barW, 28, 6, {
-      fill: "rgba(4, 18, 28, 0.76)",
-      stroke: "rgba(116, 232, 224, 0.25)",
-      lineWidth: 1
-    });
-
-    // Beat pulse indicator dot
-    ctx.save();
-    ctx.fillStyle = beatGlow > 0.55 ? accentColor : "#2dd4bf";
-    ctx.globalAlpha = 0.45 + beatGlow * 0.55;
-    ctx.beginPath();
-    ctx.arc(barX + 18, barY + 14, 5 + beatGlow * 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    GM.Renderer.drawText(
-      ctx,
-      `${selected.label}: ${formatWeightPosition(selected)}   |   Drag Weight or Q/E • Tab: Switch Track`,
-      barX + 34,
-      barY + 18,
-      {
-        font: "600 12px system-ui, sans-serif",
-        color: "#d4f1f4"
-      }
-    );
-  }
-
-  function renderRigging(ctx, rigging, activeLevel, beatState) {
-    const accentColor =
-      (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
-    const beatInterval = beatState.beatInterval || 0.75;
-    const beatGlow = Math.max(0, 1 - (beatState.beatTimer / beatInterval) * 2.5);
+  function renderRigging(ctx, rigging, activeLevel, tempoState) {
+    const isSynced = Boolean(tempoState && tempoState.isSynchronized);
+    const accentColor = isSynced
+      ? "#5eead4"
+      : (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
+    const beatGlow = tempoState ? tempoState.pendulumPulse || 0 : 0;
 
     for (let i = 0; i < rigging.tracks.length; i += 1) {
       const track = rigging.tracks[i];
@@ -421,8 +393,6 @@
       drawTrackAndRopes(ctx, track, isSelected, accentColor);
       drawPendulumAndCarriage(ctx, track, isSelected, isDragging, accentColor, beatGlow);
     }
-
-    renderTelemetryBar(ctx, rigging, accentColor, beatGlow);
   }
 
   GM.Rigging = {
@@ -430,6 +400,7 @@
     update: updateRigging,
     render: renderRigging,
     getCarriageX: getCarriageX,
-    getPendulumBobPos: getPendulumBobPos
+    getPendulumBobPos: getPendulumBobPos,
+    formatWeightPosition: formatWeightPosition
   };
 })(window);

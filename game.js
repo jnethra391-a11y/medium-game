@@ -9,21 +9,25 @@
 
   function createGameState() {
     const progression = GM.Levels.createProgression();
+    const initialLevelId = GM.Levels.getPlayTargetLevelId(progression);
+    const initialLevel = GM.Levels.getById(initialLevelId) || GM.Levels.getById(1);
+
     return {
       screen: "menu", // "menu" | "playing"
       elapsedTime: 0,
-      beatTimer: 0,
-      beatCount: 0,
       fps: 60,
       progression: progression,
-      activeLevelId: GM.Levels.getPlayTargetLevelId(progression),
+      activeLevelId: initialLevel.id,
       audio: GM.Audio.createManager(),
       environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
-      rigging: GM.Rigging.create(),
+      tempo: GM.Tempo.create(initialLevel),
+      rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
-      backToMenuRect: { x: LOGICAL_WIDTH - 166, y: 18, width: 144, height: 34 },
-      backToMenuHovered: false
+      backToMenuRect: { x: LOGICAL_WIDTH - 146, y: 15, width: 120, height: 28 },
+      backToMenuHovered: false,
+      nextLevelRect: { x: LOGICAL_WIDTH - 302, y: 15, width: 146, height: 28 },
+      nextLevelHovered: false
     };
   }
 
@@ -35,11 +39,19 @@
     state.progression.currentLevelId = level.id;
     state.progression.unlockedIds.add(level.id);
     GM.Levels.saveProgression(state.progression);
-    state.beatTimer = 0;
-    state.beatCount = 0;
-    state.rigging = GM.Rigging.create();
+
+    state.tempo = GM.Tempo.create(level);
+    state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
     state.screen = "playing";
+  }
+
+  function handleSyncLocked(state, activeLevel) {
+    state.progression.completedIds.add(activeLevel.id);
+    if (activeLevel.id < GM.Levels.TOTAL_COUNT) {
+      state.progression.unlockedIds.add(activeLevel.id + 1);
+    }
+    GM.Levels.saveProgression(state.progression);
   }
 
   function update(state, input, dt) {
@@ -61,33 +73,27 @@
       return;
     }
 
-    // Active level metronome beat clock
-    const beatInterval = GM.Levels.getBeatIntervalSeconds(activeLevel);
-    state.beatTimer += dt;
-    if (state.beatTimer >= beatInterval) {
-      state.beatTimer -= beatInterval;
-      state.beatCount += 1;
-      const beatsPerBar = activeLevel.timeSignature.beatsPerBar || 4;
-      state.audio.playTick(state.beatCount % beatsPerBar === 0);
-    }
-
-    GM.Rigging.update(
-      state.rigging,
-      input,
-      dt,
-      {
-        beatTimer: state.beatTimer,
-        beatInterval: beatInterval,
-        beatCount: state.beatCount
-      },
-      state.audio
-    );
+    // Update rigging ballast weights first, then compute pendulum BPM & platform cadence sync
+    GM.Rigging.update(state.rigging, input, dt, state.tempo, state.audio);
+    GM.Tempo.update(state.tempo, state.rigging, dt, state.audio, () => {
+      handleSyncLocked(state, activeLevel);
+    });
     GM.Player.update(state.player, input, dt);
 
     if (input.wasKeyPressed("Escape")) {
       state.audio.playClick();
       state.screen = "menu";
       state.menu.subScreen = "main";
+      return;
+    }
+
+    if (
+      state.tempo.syncLocked &&
+      activeLevel.id < GM.Levels.TOTAL_COUNT &&
+      input.wasKeyPressed("KeyN")
+    ) {
+      state.audio.playClick();
+      startLevel(state, activeLevel.id + 1);
       return;
     }
 
@@ -100,35 +106,87 @@
       state.audio.playClick();
       state.screen = "menu";
       state.menu.subScreen = "main";
+      return;
+    }
+
+    const canAdvance =
+      state.tempo.syncLocked && activeLevel.id < GM.Levels.TOTAL_COUNT;
+    state.nextLevelHovered =
+      canAdvance &&
+      pointer.inside &&
+      GM.Collision.pointInRect(pointer.x, pointer.y, state.nextLevelRect);
+
+    if (state.nextLevelHovered && pointer.justPressed) {
+      state.audio.playClick();
+      startLevel(state, activeLevel.id + 1);
     }
   }
 
   function renderLevelHud(ctx, state, activeLevel) {
-    GM.Renderer.drawRoundedRect(ctx, 18, 14, LOGICAL_WIDTH - 36, 42, 8, {
-      fill: "rgba(4, 18, 28, 0.78)",
-      stroke: "rgba(116, 232, 224, 0.28)",
+    GM.Renderer.drawRoundedRect(ctx, 18, 12, LOGICAL_WIDTH - 36, 34, 6, {
+      fill: "rgba(4, 18, 28, 0.82)",
+      stroke: state.tempo.isSynchronized
+        ? "rgba(94, 234, 212, 0.55)"
+        : "rgba(116, 232, 224, 0.28)",
       lineWidth: 1.2
     });
 
+    const selectedTrack = state.rigging.tracks[state.rigging.selectedTrackIndex];
+    const weightInfo = GM.Rigging.formatWeightPosition(selectedTrack);
+
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  Move: A/D or Arrows  •  Weights: Drag or Q/E`,
+      `${activeLevel.code}: ${activeLevel.name}  •  Move: A/D or ←/→  •  Weights: Drag or Q/E (Tab)  •  W${selectedTrack.index}: ${weightInfo}`,
+      32,
       34,
-      40,
       {
-        font: "600 15px system-ui, sans-serif",
+        font: "600 13.5px system-ui, sans-serif",
         color: "#e6f7f8"
       }
     );
 
+    if (state.tempo.syncLocked && activeLevel.id < GM.Levels.TOTAL_COUNT) {
+      const nextBtn = state.nextLevelRect;
+      GM.Renderer.drawRoundedRect(
+        ctx,
+        nextBtn.x,
+        nextBtn.y,
+        nextBtn.width,
+        nextBtn.height,
+        6,
+        {
+          fill: state.nextLevelHovered
+            ? "rgba(45, 212, 191, 0.92)"
+            : "rgba(20, 128, 118, 0.88)",
+          stroke: "#99f6e4",
+          lineWidth: 1.5
+        }
+      );
+      GM.Renderer.drawText(
+        ctx,
+        "Next Depth (N)",
+        nextBtn.x + nextBtn.width / 2,
+        nextBtn.y + 18,
+        {
+          font: "700 12px system-ui, sans-serif",
+          color: "#041a29",
+          align: "center"
+        }
+      );
+    }
+
     const btn = state.backToMenuRect;
     GM.Renderer.drawRoundedRect(ctx, btn.x, btn.y, btn.width, btn.height, 6, {
-      fill: state.backToMenuHovered ? "rgba(26, 98, 114, 0.9)" : "rgba(10, 38, 52, 0.85)",
-      stroke: state.backToMenuHovered ? activeLevel.palette.accent : "rgba(165, 243, 252, 0.35)",
+      fill: state.backToMenuHovered
+        ? "rgba(26, 98, 114, 0.9)"
+        : "rgba(10, 38, 52, 0.85)",
+      stroke: state.backToMenuHovered
+        ? activeLevel.palette.accent
+        : "rgba(165, 243, 252, 0.35)",
       lineWidth: 1.5
     });
-    GM.Renderer.drawText(ctx, "Menu (Esc)", btn.x + btn.width / 2, btn.y + 22, {
-      font: "600 13px system-ui, sans-serif",
+    GM.Renderer.drawText(ctx, "Menu (Esc)", btn.x + btn.width / 2, btn.y + 18, {
+      font: "600 12px system-ui, sans-serif",
       color: "#eef9fa",
       align: "center"
     });
@@ -150,14 +208,12 @@
         activeLevel
       );
     } else {
-      const beatInterval = GM.Levels.getBeatIntervalSeconds(activeLevel);
-      GM.Rigging.render(ctx, state.rigging, activeLevel, {
-        beatTimer: state.beatTimer,
-        beatInterval: beatInterval,
-        beatCount: state.beatCount
-      });
+      GM.Tempo.renderPlatformCadence(ctx, state.tempo, activeLevel);
+      GM.Tempo.renderChronometer(ctx, state.tempo, activeLevel);
+      GM.Rigging.render(ctx, state.rigging, activeLevel, state.tempo);
       GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);
+      GM.Tempo.renderHud(ctx, state.tempo, activeLevel);
     }
   }
 

@@ -95,6 +95,18 @@
         } else {
           playTone(620, 0.05, "sine", 0.055, 480);
         }
+      },
+      playPlatformBeat: (isAccent) => {
+        playTone(isAccent ? 330 : 247, 0.06, "sine", 0.032, isAccent ? 290 : 220);
+      },
+      playSyncChime: (isFullLock) => {
+        if (isFullLock) {
+          playTone(523.25, 0.22, "triangle", 0.09, 523.25);
+          playTone(659.25, 0.26, "sine", 0.07, 659.25);
+          playTone(783.99, 0.34, "sine", 0.07, 783.99);
+        } else {
+          playTone(587.33, 0.14, "triangle", 0.06, 659.25);
+        }
       }
     };
   }
