@@ -24,6 +24,7 @@
       platforms: GM.Platforms.create(initialLevel),
       conveyors: GM.Conveyors.create(initialLevel),
       cannons: GM.Cannons.create(initialLevel),
+      hazards: GM.Hazards.create(initialLevel),
       resources: GM.Resources.create(initialLevel),
       rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
@@ -67,6 +68,7 @@
     state.platforms = GM.Platforms.create(level);
     state.conveyors = GM.Conveyors.create(level);
     state.cannons = GM.Cannons.create(level);
+    state.hazards = GM.Hazards.create(level);
     state.resources = GM.Resources.create(level);
     state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
@@ -307,7 +309,7 @@
       state.score += 15 * dt;
     }
 
-    // 3. Check fair cannon collision & apply obstacle damage / failure
+    // 3. Check fair cannon, moving cargo & rising flood hazards
     const hitCannon = GM.Cannons.checkPlayerCollision(state.cannons, state.player);
     if (hitCannon) {
       const cannonCenterX = hitCannon.x + hitCannon.width / 2;
@@ -315,6 +317,36 @@
       if (damaged && state.player.hp <= 0) {
         state.levelFailed = true;
         state.failureReason = "Struck by moving cannon ballast.";
+        return;
+      }
+    }
+
+    const hazardResult = GM.Hazards.update(
+      state.hazards,
+      state.player,
+      dt,
+      state.audio
+    );
+    if (hazardResult.hitCargo) {
+      const cargoCenterX =
+        hazardResult.hitCargo.x + hazardResult.hitCargo.width / 2;
+      const damaged = GM.Player.applyDamage(state.player, cargoCenterX, 1, state.audio);
+      if (damaged && state.player.hp <= 0) {
+        state.levelFailed = true;
+        state.failureReason = "Struck by drifting cargo obstacle.";
+        return;
+      }
+    }
+    if (hazardResult.floodDamage) {
+      const damaged = GM.Player.applyDamage(
+        state.player,
+        state.player.x + state.player.width / 2,
+        1,
+        state.audio
+      );
+      if (damaged && state.player.hp <= 0) {
+        state.levelFailed = true;
+        state.failureReason = "Overwhelmed by rising bilge flood water.";
         return;
       }
     }
@@ -545,10 +577,12 @@
       GM.Platforms.render(ctx, state.platforms, state.tempo, activeLevel);
       GM.Conveyors.render(ctx, state.conveyors, activeLevel);
       GM.Cannons.render(ctx, state.cannons);
+      GM.Hazards.renderCargo(ctx, state.hazards);
       GM.Tutorial.renderGoalBeacon(ctx, state.goal, state.tempo, state.elapsedTime);
       GM.Rigging.render(ctx, state.rigging, activeLevel, state.tempo);
       GM.Tutorial.renderTutorialOverlay(ctx, state, activeLevel);
       GM.Player.render(ctx, state.player);
+      GM.Hazards.renderFlood(ctx, state.hazards, state.player);
       GM.Hud.render(ctx, state, activeLevel);
       GM.Resources.renderWarningOverlay(ctx, state.resources, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 

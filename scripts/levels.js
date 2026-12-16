@@ -740,9 +740,9 @@
     {
       id: 7,
       code: "LVL-07",
-      name: "Squall Line",
-      subtitle: "Lightning Downbeats & High Swells",
-      bpm: 124,
+      name: "Flooded Cargo Hold",
+      subtitle: "Rising Bilge Water, Drifting Cargo & Strict Steam",
+      bpm: 112,
       timeSignature: { beatsPerBar: 4, beatUnit: 4 },
       difficulty: 7,
       measures: 28,
@@ -759,14 +759,25 @@
         biolumColor: "#7bdff2",
         currentSpeed: 1.65
       },
-      mechanics: ["tempo-surges", "storm-gusts"],
+      mechanics: ["rising-water", "moving-cargo", "multi-target", "conveyor-reversal"],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 124,
-        minBpm: 90,
-        maxBpm: 158,
-        bpmTolerance: 2.2,
-        syncHoldSeconds: 5.0,
-        initialWeights: [0.22, 0.25]
+        targetBpm: 112,
+        targets: [112, 134, 120, 142],
+        instability: {
+          intervalSeconds: 9.0,
+          warningSeconds: 1.9,
+          durationSeconds: 2.6,
+          wobbleAmplitudeBpm: 6.0
+        },
+        minBpm: 86,
+        maxBpm: 162,
+        bpmTolerance: 2.1,
+        syncHoldSeconds: 2.0,
+        initialWeights: [0.16, 0.78]
       },
       movingPlatforms: [
         {
@@ -804,7 +815,7 @@
           endY: 284,
           width: 108,
           height: 18,
-          speedMultiplier: 1.0,
+          speedMultiplier: 1.15,
           cadenceBeats: 2,
           phaseOffset: Math.PI
         },
@@ -859,16 +870,72 @@
           initialDelay: 0.8
         }
       ],
-      resources: {
-        maxCapacity: 70,
-        activationCost: 24,
-        regenRate: 7.5,
-        regenDelay: 0.95,
-        lowThresholdRatio: 0.34
+      flood: {
+        startY: 668,
+        minY: 508,
+        riseSpeed: 5.4,
+        oscillationAmp: 7,
+        oscillationFreq: 1.4,
+        damageInterval: 2.3
       },
-      timeLimitSeconds: 150,
+      cargoObstacles: [
+        {
+          id: "cargo-1",
+          label: "Swaying Crate",
+          kind: "crate",
+          startX: 430,
+          startY: 342,
+          endX: 595,
+          endY: 342,
+          width: 38,
+          height: 38,
+          periodSeconds: 3.4,
+          phaseOffset: 0
+        },
+        {
+          id: "cargo-2",
+          label: "Buoyant Barrel",
+          kind: "barrel",
+          startX: 675,
+          startY: 422,
+          endX: 830,
+          endY: 422,
+          width: 34,
+          height: 44,
+          periodSeconds: 3.0,
+          phaseOffset: Math.PI
+        },
+        {
+          id: "cargo-3",
+          label: "Deck Crate",
+          kind: "crate",
+          startX: 505,
+          startY: 540,
+          endX: 745,
+          endY: 540,
+          width: 40,
+          height: 40,
+          periodSeconds: 3.8,
+          phaseOffset: Math.PI * 0.5
+        }
+      ],
+      resources: {
+        maxCapacity: 56,
+        activationCost: 22,
+        regenRate: 5.8,
+        regenDelay: 1.15,
+        lowThresholdRatio: 0.38
+      },
+      timeLimitSeconds: 120,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Lock 4 Swell Platforms at 124 BPM",
+        title: "Outlast Flood, Lock 4 Tempos & Ring Bell",
         targetSyncPercent: 100
       }
     },
