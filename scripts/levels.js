@@ -942,9 +942,9 @@
     {
       id: 8,
       code: "LVL-08",
-      name: "Maelstrom Gate",
-      subtitle: "Compound Rhythms at the Abyss",
-      bpm: 132,
+      name: "The Captain's Engine",
+      subtitle: "All Mechanics Combined in the Heart of the Galleon",
+      bpm: 118,
       timeSignature: { beatsPerBar: 6, beatUnit: 8 },
       difficulty: 8,
       measures: 32,
@@ -954,26 +954,43 @@
         waterTop: "#061e33",
         waterMid: "#092d45",
         waterDeep: "#020a14",
-        rayColor: "rgba(72, 199, 194, 0.11)",
-        causticAlpha: 0.12,
-        fogAlpha: 0.2,
-        particleColor: "rgba(110, 231, 224, 0.7)",
+        rayColor: "rgba(72, 199, 194, 0.12)",
+        causticAlpha: 0.13,
+        fogAlpha: 0.17,
+        particleColor: "rgba(110, 231, 224, 0.72)",
         biolumColor: "#5eead4",
         currentSpeed: 1.8
       },
-      mechanics: ["compound-meter", "maelstrom-pull"],
+      mechanics: [
+        "multi-rigging",
+        "multi-target",
+        "unstable-tempo",
+        "conveyor-reversal",
+        "cannon-hazards"
+      ],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 132,
-        minBpm: 96,
-        maxBpm: 168,
-        bpmTolerance: 2.0,
-        syncHoldSeconds: 5.0,
-        initialWeights: [0.85, 0.18]
+        targetBpm: 118,
+        targets: [118, 146, 128, 156],
+        instability: {
+          intervalSeconds: 8.5,
+          warningSeconds: 1.8,
+          durationSeconds: 2.5,
+          wobbleAmplitudeBpm: 5.5
+        },
+        minBpm: 92,
+        maxBpm: 170,
+        bpmTolerance: 1.9,
+        syncHoldSeconds: 2.2,
+        initialWeights: [0.84, 0.2]
       },
       movingPlatforms: [
         {
           id: "mp-1",
-          label: "Abyss Lift West",
+          label: "Engine Lift West",
           startX: 374,
           startY: 482,
           endX: 470,
@@ -986,7 +1003,7 @@
         },
         {
           id: "mp-2",
-          label: "Lower Current Ferry",
+          label: "Lower Piston Ferry",
           startX: 410,
           startY: 506,
           endX: 766,
@@ -999,7 +1016,7 @@
         },
         {
           id: "mp-3",
-          label: "Upper Maelstrom Span",
+          label: "Upper Engine Span",
           startX: 432,
           startY: 282,
           endX: 744,
@@ -1012,7 +1029,7 @@
         },
         {
           id: "mp-4",
-          label: "Abyss Lift East",
+          label: "Engine Lift East",
           startX: 706,
           startY: 300,
           endX: 802,
@@ -1028,8 +1045,8 @@
         { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: 1, speed: 118 },
         { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: -1, speed: 118 },
         { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: 1, speed: 118 },
-        { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: -1, speed: 104 },
-        { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: 1, speed: 104 }
+        { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: -1, speed: 106 },
+        { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: 1, speed: 106 }
       ],
       cannons: [
         {
@@ -1057,9 +1074,9 @@
           startX: 158,
           endX: 316,
           y: 468,
-          idleDuration: 1.05,
+          idleDuration: 1.0,
           warningDuration: 0.8,
-          moveDuration: 1.0,
+          moveDuration: 0.95,
           initialDelay: 0.65
         },
         {
@@ -1067,22 +1084,44 @@
           startX: 1068,
           endX: 912,
           y: 468,
-          idleDuration: 1.05,
+          idleDuration: 1.0,
           warningDuration: 0.8,
-          moveDuration: 1.0,
+          moveDuration: 0.95,
           initialDelay: 1.55
         }
       ],
+      cargoObstacles: [
+        {
+          id: "cargo-1",
+          label: "Engine Counterweight",
+          kind: "crate",
+          startX: 496,
+          startY: 320,
+          endX: 744,
+          endY: 320,
+          width: 36,
+          height: 36,
+          periodSeconds: 3.1,
+          phaseOffset: 0
+        }
+      ],
       resources: {
-        maxCapacity: 65,
-        activationCost: 24,
-        regenRate: 7.0,
-        regenDelay: 1.0,
-        lowThresholdRatio: 0.35
+        maxCapacity: 54,
+        activationCost: 20,
+        regenRate: 5.5,
+        regenDelay: 1.15,
+        lowThresholdRatio: 0.36
       },
-      timeLimitSeconds: 160,
+      timeLimitSeconds: 115,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Tame 6/8 Maelstrom at 132 BPM",
+        title: "Master Captain's Engine (4 Tempos) & Ring Bell",
         targetSyncPercent: 100
       }
     },
