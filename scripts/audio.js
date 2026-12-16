@@ -129,6 +129,9 @@
       playFail: () => {
         playTone(220, 0.2, "sawtooth", 0.08, 160);
         playTone(155, 0.35, "sawtooth", 0.08, 88);
+      },
+      playDenied: () => {
+        playTone(190, 0.09, "square", 0.055, 145);
       }
     };
   }

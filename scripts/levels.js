@@ -65,7 +65,14 @@
           moveDuration: 1.9,
           initialDelay: 1.0
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 100,
+        activationCost: 16,
+        regenRate: 11,
+        regenDelay: 0.65,
+        lowThresholdRatio: 0.3
+      }
     },
     {
       id: 2,
@@ -124,7 +131,14 @@
           moveDuration: 1.65,
           initialDelay: 0.7
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 95,
+        activationCost: 18,
+        regenRate: 10,
+        regenDelay: 0.7,
+        lowThresholdRatio: 0.3
+      }
     },
     {
       id: 3,
@@ -210,7 +224,14 @@
           moveDuration: 1.5,
           initialDelay: 2.0
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 90,
+        activationCost: 20,
+        regenRate: 9.5,
+        regenDelay: 0.75,
+        lowThresholdRatio: 0.3
+      }
     },
     {
       id: 4,
@@ -296,7 +317,14 @@
           moveDuration: 1.35,
           initialDelay: 1.7
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 85,
+        activationCost: 20,
+        regenRate: 9.0,
+        regenDelay: 0.8,
+        lowThresholdRatio: 0.3
+      }
     },
     {
       id: 5,
@@ -395,7 +423,14 @@
           moveDuration: 1.25,
           initialDelay: 1.85
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 80,
+        activationCost: 22,
+        regenRate: 8.5,
+        regenDelay: 0.85,
+        lowThresholdRatio: 0.32
+      }
     },
     {
       id: 6,
@@ -505,7 +540,14 @@
           moveDuration: 1.25,
           initialDelay: 0.9
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 75,
+        activationCost: 22,
+        regenRate: 8.0,
+        regenDelay: 0.9,
+        lowThresholdRatio: 0.32
+      }
     },
     {
       id: 7,
@@ -628,7 +670,14 @@
           moveDuration: 1.1,
           initialDelay: 0.8
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 70,
+        activationCost: 24,
+        regenRate: 7.5,
+        regenDelay: 0.95,
+        lowThresholdRatio: 0.34
+      }
     },
     {
       id: 8,
@@ -763,7 +812,14 @@
           moveDuration: 1.0,
           initialDelay: 1.55
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 65,
+        activationCost: 24,
+        regenRate: 7.0,
+        regenDelay: 1.0,
+        lowThresholdRatio: 0.35
+      }
     },
     {
       id: 9,
@@ -898,7 +954,14 @@
           moveDuration: 0.9,
           initialDelay: 1.35
         }
-      ]
+      ],
+      resources: {
+        maxCapacity: 60,
+        activationCost: 25,
+        regenRate: 6.5,
+        regenDelay: 1.05,
+        lowThresholdRatio: 0.35
+      }
     }
   ]);
 

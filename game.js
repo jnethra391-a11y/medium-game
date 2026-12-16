@@ -24,6 +24,7 @@
       platforms: GM.Platforms.create(initialLevel),
       conveyors: GM.Conveyors.create(initialLevel),
       cannons: GM.Cannons.create(initialLevel),
+      resources: GM.Resources.create(initialLevel),
       rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
       levelFailed: false,
@@ -53,6 +54,7 @@
     state.platforms = GM.Platforms.create(level);
     state.conveyors = GM.Conveyors.create(level);
     state.cannons = GM.Cannons.create(level);
+    state.resources = GM.Resources.create(level);
     state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
     state.levelFailed = false;
@@ -123,13 +125,14 @@
       return;
     }
 
-    // 1. Update rigging ballast weights, tempo clocks, platforms, conveyors & cannons
+    // 1. Update rigging ballast weights, tempo clocks, platforms, conveyors, resources & cannons
     const riggingResult = GM.Rigging.update(
       state.rigging,
       input,
       dt,
       state.tempo,
-      state.audio
+      state.audio,
+      state.resources
     );
     if (riggingResult && riggingResult.mechanismActivated) {
       GM.Conveyors.activate(state.conveyors, state.audio);
@@ -138,8 +141,9 @@
     GM.Tempo.update(state.tempo, state.rigging, dt, state.audio, () => {
       handleSyncLocked(state, activeLevel);
     });
+    GM.Resources.update(state.resources, dt, state.tempo.isSynchronized);
     GM.Platforms.update(state.platforms, state.tempo, dt);
-    GM.Conveyors.update(state.conveyors, input, dt, state.audio);
+    GM.Conveyors.update(state.conveyors, input, dt, state.audio, state.resources);
     GM.Cannons.update(state.cannons, dt, state.audio);
 
     // 2. Update player physics, conveyor belt push & platform collisions
@@ -315,12 +319,9 @@
       lineWidth: 1.2
     });
 
-    const selectedTrack = state.rigging.tracks[state.rigging.selectedTrackIndex];
-    const weightInfo = GM.Rigging.formatWeightPosition(selectedTrack);
-
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  Move: A/D or ←/→  •  Weights: Drag or Q/E  •  W${selectedTrack.index}: ${weightInfo}`,
+      `${activeLevel.code}: ${activeLevel.name}  •  A/D: Move  •  Q/E or Drag: Weights`,
       32,
       34,
       {
@@ -329,7 +330,8 @@
       }
     );
 
-    renderSuitIntegrity(ctx, state.player, 820, 29);
+    GM.Resources.renderGauge(ctx, state.resources, 632, 26, 166, 14);
+    renderSuitIntegrity(ctx, state.player, 824, 29);
 
     // Crossing safety indicator pill (compact bottom deck apron banner)
     const safety = state.crossingSafety;
@@ -427,6 +429,7 @@
       GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);
       GM.Tempo.renderHud(ctx, state.tempo, activeLevel);
+      GM.Resources.renderWarningOverlay(ctx, state.resources, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
       // Brief screen edge red tint when hurt
       if (state.player.hurtFlashTimer > 0) {

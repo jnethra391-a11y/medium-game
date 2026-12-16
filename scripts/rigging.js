@@ -55,6 +55,8 @@
       selectedTrackIndex: 0,
       draggingTrackIndex: -1,
       dragOffsetX: 0,
+      dragStartNormPos: 0,
+      keyboardSlidingActive: false,
       keyboardSlideSpeed: 420 // pixels per second along track
     };
   }
@@ -86,7 +88,7 @@
     return `${percent}% (${side})`;
   }
 
-  function updateRigging(rigging, input, dt, tempoState, audio) {
+  function updateRigging(rigging, input, dt, tempoState, audio, resources) {
     const pointer = input.getPointer();
 
     // Switch active track via Tab or 1/2 keys
@@ -132,12 +134,14 @@
 
     const prevDraggingIndex = rigging.draggingTrackIndex;
     if (pointer.justPressed && hoveredIndex !== -1) {
-      const track = rigging.tracks[hoveredIndex];
-      rigging.draggingTrackIndex = hoveredIndex;
-      rigging.selectedTrackIndex = hoveredIndex;
-      rigging.dragOffsetX = pointer.x - getCarriageX(track);
-      rigging.dragStartNormPos = track.normPos;
-      if (audio) audio.playClick();
+      if (!resources || GM.Resources.tryConsume(resources, undefined, audio)) {
+        const track = rigging.tracks[hoveredIndex];
+        rigging.draggingTrackIndex = hoveredIndex;
+        rigging.selectedTrackIndex = hoveredIndex;
+        rigging.dragOffsetX = pointer.x - getCarriageX(track);
+        rigging.dragStartNormPos = track.normPos;
+        if (audio) audio.playClick();
+      }
     }
 
     let mechanismActivated = false;
@@ -154,19 +158,29 @@
       rigging.draggingTrackIndex = -1;
     }
 
-    // Keyboard slide controls (Q/E and J/L)
+    // Keyboard slide controls (Q/E and J/L), gated by available resources
     const keyLeft = input.isKeyDown("KeyQ") || input.isKeyDown("KeyJ");
     const keyRight = input.isKeyDown("KeyE") || input.isKeyDown("KeyL");
-    let keyDir = 0;
-    if (keyLeft && !keyRight) keyDir = -1;
-    else if (keyRight && !keyLeft) keyDir = 1;
+    const slideJustStarted =
+      input.wasKeyPressed("KeyQ") ||
+      input.wasKeyPressed("KeyE") ||
+      input.wasKeyPressed("KeyJ") ||
+      input.wasKeyPressed("KeyL");
 
-    if (
-      input.wasKeyReleased("KeyQ") ||
-      input.wasKeyReleased("KeyE") ||
-      input.wasKeyReleased("KeyJ") ||
-      input.wasKeyReleased("KeyL")
-    ) {
+    if (!rigging.keyboardSlidingActive && slideJustStarted) {
+      if (!resources || GM.Resources.tryConsume(resources, undefined, audio)) {
+        rigging.keyboardSlidingActive = true;
+      }
+    }
+
+    let keyDir = 0;
+    if (rigging.keyboardSlidingActive) {
+      if (keyLeft && !keyRight) keyDir = -1;
+      else if (keyRight && !keyLeft) keyDir = 1;
+    }
+
+    if (!keyLeft && !keyRight && rigging.keyboardSlidingActive) {
+      rigging.keyboardSlidingActive = false;
       mechanismActivated = true;
     }
 

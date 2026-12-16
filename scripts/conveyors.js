@@ -78,7 +78,7 @@
     return false;
   }
 
-  function updateConveyors(system, input, dt, audio) {
+  function updateConveyors(system, input, dt, audio, resources) {
     if (!system || !system.enabled) return;
 
     system.elapsed += dt;
@@ -91,7 +91,7 @@
       system.reversalAnim = Math.max(0, system.reversalAnim - dt * 1.45);
     }
 
-    // Keyboard activation (Space or F) & clickable deck winch lever
+    // Keyboard activation (Space or F) & clickable deck winch lever (gated by resources)
     const pointer = input.getPointer();
     system.leverHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, system.leverRect);
@@ -101,7 +101,9 @@
       input.wasKeyPressed("KeyF") ||
       (system.leverHovered && pointer.justPressed)
     ) {
-      activateMechanism(system, audio);
+      if (!resources || GM.Resources.tryConsume(resources, undefined, audio)) {
+        activateMechanism(system, audio);
+      }
     }
 
     for (let i = 0; i < system.conveyors.length; i += 1) {
