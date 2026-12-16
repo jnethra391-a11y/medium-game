@@ -24,7 +24,7 @@
       accel: 1850,
       friction: 1650,
       gravity: 960,
-      jumpVelocity: -460,
+      jumpVelocity: -525,
       facing: 1, // 1 right, -1 left
       grounded: true,
       ridingPlatformId: null,

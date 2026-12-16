@@ -132,6 +132,12 @@
       },
       playDenied: () => {
         playTone(190, 0.09, "square", 0.055, 145);
+      },
+      playLevelWin: () => {
+        playTone(523.25, 0.16, "triangle", 0.09, 523.25);
+        playTone(659.25, 0.22, "triangle", 0.08, 659.25);
+        playTone(783.99, 0.28, "sine", 0.08, 783.99);
+        playTone(1046.5, 0.42, "sine", 0.08, 1046.5);
       }
     };
   }

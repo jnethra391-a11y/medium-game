@@ -202,7 +202,8 @@
     renderSuitHearts(ctx, state.player, 792, rowY + 18);
 
     // 6. Navigation / Advance Buttons
-    if (state.tempo.syncLocked && activeLevel.id < GM.Levels.TOTAL_COUNT) {
+    const levelReadyToAdvance = state.goal ? state.levelWon : state.tempo.syncLocked;
+    if (levelReadyToAdvance && activeLevel.id < GM.Levels.TOTAL_COUNT) {
       const nextBtn = state.nextLevelRect;
       GM.Renderer.drawRoundedRect(
         ctx,

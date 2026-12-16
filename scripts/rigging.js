@@ -8,18 +8,23 @@
       (level && level.tempoSync && level.tempoSync.initialWeights) || [0.5, 0.5];
     const pos1 = clampNorm(initial[0] !== undefined ? initial[0] : 0.5);
     const pos2 = clampNorm(initial[1] !== undefined ? initial[1] : 0.5);
+    const trackCount =
+      (level && level.rigging && level.rigging.trackCount) || 2;
+    const showTargetMarker = Boolean(
+      level && level.rigging && level.rigging.showTargetMarker
+    );
 
-    const tracks = [
+    const allTracks = [
       {
         id: "upper",
         index: 1,
         label: "Upper Main Rigging",
         x: 220,
-        y: 114,
+        y: trackCount === 1 ? 128 : 114,
         width: 840,
         pulleyRadius: 14,
-        pendulumLength: 36,
-        weightRadius: 14,
+        pendulumLength: trackCount === 1 ? 46 : 36,
+        weightRadius: trackCount === 1 ? 16 : 14,
         normPos: pos1,
         targetNormPos: pos1,
         velocityX: 0,
@@ -50,8 +55,11 @@
       }
     ];
 
+    const tracks = allTracks.slice(0, Math.max(1, Math.min(2, trackCount)));
+
     return {
       tracks: tracks,
+      showTargetMarker: showTargetMarker,
       selectedTrackIndex: 0,
       draggingTrackIndex: -1,
       dragOffsetX: 0,
@@ -428,6 +436,33 @@
       const isDragging = i === rigging.draggingTrackIndex;
 
       drawTrackAndRopes(ctx, track, isSelected, accentColor);
+
+      // Optional tutorial target calibration marker on single-track level
+      if (rigging.showTargetMarker && i === 0 && tempoState && tempoState.config) {
+        const targetNorm = GM.Tempo.getTargetNorm(tempoState.config);
+        const markerX = track.x + targetNorm * track.width;
+        ctx.save();
+        ctx.fillStyle = isSynced ? "#5eead4" : "rgba(94, 234, 212, 0.85)";
+        ctx.beginPath();
+        ctx.moveTo(markerX, track.y + 11);
+        ctx.lineTo(markerX - 6, track.y + 20);
+        ctx.lineTo(markerX + 6, track.y + 20);
+        ctx.closePath();
+        ctx.fill();
+        GM.Renderer.drawText(
+          ctx,
+          `TARGET (${tempoState.targetBpm} BPM)`,
+          markerX,
+          track.y + 32,
+          {
+            font: "700 10px system-ui, sans-serif",
+            color: "#5eead4",
+            align: "center"
+          }
+        );
+        ctx.restore();
+      }
+
       drawPendulumAndCarriage(ctx, track, isSelected, isDragging, accentColor, beatGlow);
     }
   }

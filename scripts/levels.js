@@ -11,13 +11,14 @@
     {
       id: 1,
       code: "LVL-01",
-      name: "Harbor Watch",
-      subtitle: "Calm Waters & Steady Quarter Beats",
+      name: "Sunken Tutorial",
+      subtitle: "Basic Rigging-Ballast Metronome Training",
       bpm: 80,
       timeSignature: { beatsPerBar: 4, beatUnit: 4 },
       difficulty: 1,
       measures: 16,
       unlockedByDefault: true,
+      tutorial: true,
       palette: { sky: "#0e2439", sea: "#143854", accent: "#d4a656" },
       environment: {
         waterTop: "#0a3347",
@@ -28,21 +29,25 @@
         fogAlpha: 0.08,
         particleColor: "rgba(165, 243, 252, 0.65)",
         biolumColor: "#5eead4",
-        currentSpeed: 1.0
+        currentSpeed: 0.85
       },
       mechanics: ["basic-pulse"],
+      rigging: {
+        trackCount: 1,
+        showTargetMarker: true
+      },
       tempoSync: {
         targetBpm: 80,
         minBpm: 56,
         maxBpm: 104,
-        bpmTolerance: 3.5,
-        syncHoldSeconds: 3.0,
-        initialWeights: [0.24, 0.5]
+        bpmTolerance: 6.0,
+        syncHoldSeconds: 2.0,
+        initialWeights: [0.22]
       },
       movingPlatforms: [
         {
           id: "mp-1",
-          label: "Deck Ferry",
+          label: "Tutorial Ferry",
           startX: 392,
           startY: 454,
           endX: 748,
@@ -54,28 +59,25 @@
           phaseOffset: 0
         }
       ],
-      cannons: [
-        {
-          id: "can-1",
-          startX: 740,
-          endX: 950,
-          y: 604,
-          idleDuration: 2.2,
-          warningDuration: 1.3,
-          moveDuration: 1.9,
-          initialDelay: 1.0
-        }
-      ],
+      cannons: [],
+      conveyors: [],
       resources: {
-        maxCapacity: 100,
-        activationCost: 16,
-        regenRate: 11,
-        regenDelay: 0.65,
-        lowThresholdRatio: 0.3
+        maxCapacity: 120,
+        activationCost: 10,
+        regenRate: 18,
+        regenDelay: 0.35,
+        lowThresholdRatio: 0.25
       },
-      timeLimitSeconds: 120,
+      timeLimitSeconds: 180,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Match Pendulum to 80 BPM Cadence",
+        title: "Sync Pendulum & Cross Ferry to Bell",
         targetSyncPercent: 100
       }
     },
