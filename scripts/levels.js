@@ -38,7 +38,22 @@
         bpmTolerance: 3.5,
         syncHoldSeconds: 3.0,
         initialWeights: [0.24, 0.5]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Deck Ferry",
+          startX: 392,
+          startY: 454,
+          endX: 748,
+          endY: 454,
+          width: 140,
+          height: 20,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        }
+      ]
     },
     {
       id: 2,
@@ -70,7 +85,22 @@
         bpmTolerance: 3.2,
         syncHoldSeconds: 3.5,
         initialWeights: [0.78, 0.35]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Port Tide Shuttle",
+          startX: 384,
+          startY: 446,
+          endX: 756,
+          endY: 446,
+          width: 136,
+          height: 20,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        }
+      ]
     },
     {
       id: 3,
@@ -102,7 +132,35 @@
         bpmTolerance: 3.0,
         syncHoldSeconds: 4.0,
         initialWeights: [0.2, 0.7]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Port Lift",
+          startX: 382,
+          startY: 464,
+          endX: 382,
+          endY: 320,
+          width: 112,
+          height: 20,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "Starboard Shuttle",
+          startX: 774,
+          startY: 452,
+          endX: 520,
+          endY: 452,
+          width: 124,
+          height: 20,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI
+        }
+      ]
     },
     {
       id: 4,
@@ -134,7 +192,35 @@
         bpmTolerance: 2.8,
         syncHoldSeconds: 4.0,
         initialWeights: [0.82, 0.22]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "West Rigging Ferry",
+          startX: 378,
+          startY: 456,
+          endX: 492,
+          endY: 392,
+          width: 116,
+          height: 20,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "East Rigging Ferry",
+          startX: 786,
+          startY: 392,
+          endX: 786,
+          endY: 466,
+          width: 116,
+          height: 20,
+          speedMultiplier: 1.5,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.5
+        }
+      ]
     },
     {
       id: 5,
@@ -166,7 +252,48 @@
         bpmTolerance: 2.6,
         syncHoldSeconds: 4.5,
         initialWeights: [0.18, 0.68]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Port Hoist",
+          startX: 376,
+          startY: 472,
+          endX: 376,
+          endY: 304,
+          width: 110,
+          height: 20,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "Upper Crossing",
+          startX: 432,
+          startY: 288,
+          endX: 734,
+          endY: 288,
+          width: 114,
+          height: 18,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.5
+        },
+        {
+          id: "mp-3",
+          label: "Starboard Hoist",
+          startX: 794,
+          startY: 304,
+          endX: 794,
+          endY: 472,
+          width: 110,
+          height: 20,
+          speedMultiplier: 1.5,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI
+        }
+      ]
     },
     {
       id: 6,
@@ -198,7 +325,48 @@
         bpmTolerance: 2.4,
         syncHoldSeconds: 4.5,
         initialWeights: [0.74, 0.72]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Eddy Ferry West",
+          startX: 378,
+          startY: 462,
+          endX: 520,
+          endY: 332,
+          width: 112,
+          height: 20,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "Upper Span",
+          startX: 436,
+          startY: 286,
+          endX: 730,
+          endY: 286,
+          width: 112,
+          height: 18,
+          speedMultiplier: 1.5,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI
+        },
+        {
+          id: "mp-3",
+          label: "Eddy Ferry East",
+          startX: 790,
+          startY: 332,
+          endX: 650,
+          endY: 462,
+          width: 112,
+          height: 20,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.5
+        }
+      ]
     },
     {
       id: 7,
@@ -230,7 +398,61 @@
         bpmTolerance: 2.2,
         syncHoldSeconds: 5.0,
         initialWeights: [0.22, 0.25]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Port Swell Lift",
+          startX: 376,
+          startY: 478,
+          endX: 376,
+          endY: 292,
+          width: 108,
+          height: 20,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "Mid Deck Shuttle",
+          startX: 400,
+          startY: 500,
+          endX: 772,
+          endY: 500,
+          width: 108,
+          height: 20,
+          speedMultiplier: 1.75,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.35
+        },
+        {
+          id: "mp-3",
+          label: "Upper Squall Span",
+          startX: 432,
+          startY: 284,
+          endX: 738,
+          endY: 284,
+          width: 108,
+          height: 18,
+          speedMultiplier: 1.0,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI
+        },
+        {
+          id: "mp-4",
+          label: "Starboard Lift",
+          startX: 796,
+          startY: 292,
+          endX: 796,
+          endY: 478,
+          width: 108,
+          height: 20,
+          speedMultiplier: 1.5,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.7
+        }
+      ]
     },
     {
       id: 8,
@@ -262,7 +484,61 @@
         bpmTolerance: 2.0,
         syncHoldSeconds: 5.0,
         initialWeights: [0.85, 0.18]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Abyss Lift West",
+          startX: 374,
+          startY: 482,
+          endX: 470,
+          endY: 300,
+          width: 104,
+          height: 20,
+          speedMultiplier: 1.5,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "Lower Current Ferry",
+          startX: 410,
+          startY: 506,
+          endX: 766,
+          endY: 506,
+          width: 104,
+          height: 20,
+          speedMultiplier: 2.0,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.5
+        },
+        {
+          id: "mp-3",
+          label: "Upper Maelstrom Span",
+          startX: 432,
+          startY: 282,
+          endX: 744,
+          endY: 282,
+          width: 104,
+          height: 18,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI
+        },
+        {
+          id: "mp-4",
+          label: "Abyss Lift East",
+          startX: 706,
+          startY: 300,
+          endX: 802,
+          endY: 482,
+          width: 104,
+          height: 20,
+          speedMultiplier: 1.75,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 1.25
+        }
+      ]
     },
     {
       id: 9,
@@ -294,7 +570,61 @@
         bpmTolerance: 1.8,
         syncHoldSeconds: 5.5,
         initialWeights: [0.15, 0.85]
-      }
+      },
+      movingPlatforms: [
+        {
+          id: "mp-1",
+          label: "Tempest Hoist West",
+          startX: 374,
+          startY: 484,
+          endX: 374,
+          endY: 288,
+          width: 100,
+          height: 20,
+          speedMultiplier: 1.5,
+          cadenceBeats: 2,
+          phaseOffset: 0
+        },
+        {
+          id: "mp-2",
+          label: "Keel Runner",
+          startX: 396,
+          startY: 508,
+          endX: 784,
+          endY: 508,
+          width: 100,
+          height: 20,
+          speedMultiplier: 2.0,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.4
+        },
+        {
+          id: "mp-3",
+          label: "Sovereign Sky Span",
+          startX: 430,
+          startY: 282,
+          endX: 750,
+          endY: 282,
+          width: 100,
+          height: 18,
+          speedMultiplier: 1.75,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 0.9
+        },
+        {
+          id: "mp-4",
+          label: "Tempest Hoist East",
+          startX: 806,
+          startY: 288,
+          endX: 806,
+          endY: 484,
+          width: 100,
+          height: 20,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI * 1.4
+        }
+      ]
     }
   ]);
 

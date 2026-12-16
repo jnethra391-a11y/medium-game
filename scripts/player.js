@@ -24,9 +24,10 @@
       accel: 1850,
       friction: 1650,
       gravity: 960,
-      jumpVelocity: -420,
+      jumpVelocity: -460,
       facing: 1, // 1 right, -1 left
       grounded: true,
+      ridingPlatformId: null,
       crouching: false,
       dropThroughTimer: 0,
       animState: "idle", // "idle" | "walk" | "air"
@@ -60,10 +61,24 @@
     }
   }
 
-  function updatePlayer(player, input, dt) {
+  function updatePlayer(player, input, dt, movingPlatforms) {
     player.animTime += dt;
     if (player.dropThroughTimer > 0) {
       player.dropThroughTimer = Math.max(0, player.dropThroughTimer - dt);
+    }
+
+    const activeMoving = Array.isArray(movingPlatforms) ? movingPlatforms : [];
+
+    // Carry player smoothly if standing on a moving platform
+    if (player.grounded && player.ridingPlatformId) {
+      for (let i = 0; i < activeMoving.length; i += 1) {
+        const mp = activeMoving[i];
+        if (mp.id === player.ridingPlatformId) {
+          player.x += mp.dx || 0;
+          player.y += mp.dy || 0;
+          break;
+        }
+      }
     }
 
     const moveLeft =
@@ -142,6 +157,7 @@
     const prevBottom = player.y + player.height;
     player.y += player.vy * dt;
     player.grounded = false;
+    player.ridingPlatformId = null;
 
     // 1. Solid deck objects (barrels / crates)
     for (let i = 0; i < solidObjects.length; i += 1) {
@@ -158,7 +174,7 @@
       }
     }
 
-    // 2. Main deck & elevated wooden platforms
+    // 2. Main deck & static elevated wooden platforms
     for (let i = 0; i < platforms.length; i += 1) {
       const plat = platforms[i];
       if (plat.kind !== "deck" && player.dropThroughTimer > 0) {
@@ -172,6 +188,25 @@
         player.y = plat.y - player.height;
         player.vy = 0;
         player.grounded = true;
+        player.ridingPlatformId = null;
+      }
+    }
+
+    // 3. Cadence-synchronized moving platforms
+    if (player.dropThroughTimer <= 0) {
+      for (let i = 0; i < activeMoving.length; i += 1) {
+        const mplat = activeMoving[i];
+        const snapAllowance = 14 + Math.abs(mplat.dy || 0) + 4;
+        if (
+          player.vy >= 0 &&
+          prevBottom <= mplat.y + snapAllowance &&
+          GM.Collision.rectsOverlap(player, mplat)
+        ) {
+          player.y = mplat.y - player.height;
+          player.vy = 0;
+          player.grounded = true;
+          player.ridingPlatformId = mplat.id;
+        }
       }
     }
 

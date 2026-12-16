@@ -21,8 +21,10 @@
       audio: GM.Audio.createManager(),
       environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       tempo: GM.Tempo.create(initialLevel),
+      platforms: GM.Platforms.create(initialLevel),
       rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
+      crossingSafety: { safe: false, reason: "", safeCount: 0, totalCount: 0 },
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       backToMenuRect: { x: LOGICAL_WIDTH - 146, y: 15, width: 120, height: 28 },
       backToMenuHovered: false,
@@ -41,8 +43,14 @@
     GM.Levels.saveProgression(state.progression);
 
     state.tempo = GM.Tempo.create(level);
+    state.platforms = GM.Platforms.create(level);
     state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
+    state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
+      state.platforms,
+      state.player,
+      state.tempo
+    );
     state.screen = "playing";
   }
 
@@ -73,12 +81,23 @@
       return;
     }
 
-    // Update rigging ballast weights first, then compute pendulum BPM & platform cadence sync
+    // 1. Update rigging ballast weights, tempo clocks, and cadence-synced moving platforms
     GM.Rigging.update(state.rigging, input, dt, state.tempo, state.audio);
     GM.Tempo.update(state.tempo, state.rigging, dt, state.audio, () => {
       handleSyncLocked(state, activeLevel);
     });
-    GM.Player.update(state.player, input, dt);
+    GM.Platforms.update(state.platforms, state.tempo, dt);
+
+    // 2. Update player physics & collisions with deck, solid objects, and moving platforms
+    const activeMovingPlatforms = GM.Platforms.getActivePlatforms(state.platforms);
+    GM.Player.update(state.player, input, dt, activeMovingPlatforms);
+
+    // 3. Evaluate whether the player can safely cross moving platforms
+    state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
+      state.platforms,
+      state.player,
+      state.tempo
+    );
 
     if (input.wasKeyPressed("Escape")) {
       state.audio.playClick();
@@ -136,14 +155,38 @@
 
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  Move: A/D or ←/→  •  Weights: Drag or Q/E (Tab)  •  W${selectedTrack.index}: ${weightInfo}`,
+      `${activeLevel.code}: ${activeLevel.name}  •  Move: A/D or ←/→  •  Weights: Drag or Q/E  •  W${selectedTrack.index}: ${weightInfo}`,
       32,
       34,
       {
-        font: "600 13.5px system-ui, sans-serif",
+        font: "600 13px system-ui, sans-serif",
         color: "#e6f7f8"
       }
     );
+
+    // Crossing safety indicator pill (compact bottom deck apron banner)
+    const safety = state.crossingSafety;
+    if (safety && safety.totalCount > 0) {
+      const badgeW = 460;
+      const badgeX = (LOGICAL_WIDTH - badgeW) / 2;
+      const badgeY = LOGICAL_HEIGHT - 34;
+      GM.Renderer.drawRoundedRect(ctx, badgeX, badgeY, badgeW, 24, 5, {
+        fill: safety.safe ? "rgba(8, 52, 54, 0.88)" : "rgba(48, 26, 12, 0.86)",
+        stroke: safety.safe ? "#5eead4" : "#f59e0b",
+        lineWidth: 1.3
+      });
+      GM.Renderer.drawText(
+        ctx,
+        `CROSSING (${safety.safeCount}/${safety.totalCount}): ${safety.reason}`,
+        LOGICAL_WIDTH / 2,
+        badgeY + 16,
+        {
+          font: "700 11.5px system-ui, sans-serif",
+          color: safety.safe ? "#5eead4" : "#fbbf24",
+          align: "center"
+        }
+      );
+    }
 
     if (state.tempo.syncLocked && activeLevel.id < GM.Levels.TOTAL_COUNT) {
       const nextBtn = state.nextLevelRect;
@@ -210,6 +253,7 @@
     } else {
       GM.Tempo.renderPlatformCadence(ctx, state.tempo, activeLevel);
       GM.Tempo.renderChronometer(ctx, state.tempo, activeLevel);
+      GM.Platforms.render(ctx, state.platforms, state.tempo, activeLevel);
       GM.Rigging.render(ctx, state.rigging, activeLevel, state.tempo);
       GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);
