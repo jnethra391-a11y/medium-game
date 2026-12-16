@@ -274,20 +274,28 @@
       drawCannonWheel(ctx, -12, -7, 7.5, c.wheelAngle * c.facing);
       drawCannonWheel(ctx, 11, -7, 7.5, c.wheelAngle * c.facing);
 
-      // Warning beacon spark above breech before roll
+      // Warning beacon spark & countdown bar above breech before roll
       if (isWarn) {
         const flash = 0.5 + 0.5 * Math.sin(system.elapsed * 22);
+        const warnRatio = Math.max(0, Math.min(1, c.stateTimer / c.warningDuration));
         ctx.fillStyle = `rgba(254, 202, 202, ${0.6 + flash * 0.4})`;
         ctx.beginPath();
         ctx.arc(-10, -40, 4 + flash * 2.5, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.scale(c.facing, 1); // Unflip text
-        GM.Renderer.drawText(ctx, "!", 0, -44, {
-          font: "900 15px system-ui, sans-serif",
+        GM.Renderer.drawRoundedRect(ctx, -28, -62, 56, 16, 4, {
+          fill: "rgba(120, 22, 26, 0.9)",
+          stroke: "#fbbf24",
+          lineWidth: 1.2
+        });
+        GM.Renderer.drawText(ctx, "ROLLING!", 0, -50, {
+          font: "800 9.5px system-ui, sans-serif",
           color: "#fef08a",
           align: "center"
         });
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(-25, -45, 50 * warnRatio, 2.5);
       }
 
       ctx.restore();

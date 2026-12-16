@@ -309,9 +309,9 @@
     {
       id: 4,
       code: "LVL-04",
-      name: "Fogbound Shoals",
-      subtitle: "Lantern Cues Through the Mist",
-      bpm: 102,
+      name: "Cannon Chamber",
+      subtitle: "Dodge Rolling Ballast Around Split Ferries",
+      bpm: 104,
       timeSignature: { beatsPerBar: 4, beatUnit: 4 },
       difficulty: 4,
       measures: 20,
@@ -321,86 +321,136 @@
         waterTop: "#0c2d3d",
         waterMid: "#123f4f",
         waterDeep: "#051721",
-        rayColor: "rgba(125, 211, 202, 0.10)",
-        causticAlpha: 0.1,
-        fogAlpha: 0.24,
-        particleColor: "rgba(204, 251, 241, 0.55)",
+        rayColor: "rgba(125, 211, 202, 0.12)",
+        causticAlpha: 0.12,
+        fogAlpha: 0.18,
+        particleColor: "rgba(204, 251, 241, 0.58)",
         biolumColor: "#f0c987",
-        currentSpeed: 0.9
+        currentSpeed: 1.25
       },
-      mechanics: ["audio-cues", "visibility-fog"],
+      mechanics: ["cannon-hazards", "split-rigging", "conveyor-reversal"],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 102,
+        mode: "split",
+        targetBpm: 104,
         minBpm: 72,
-        maxBpm: 132,
-        bpmTolerance: 2.8,
-        syncHoldSeconds: 4.0,
-        initialWeights: [0.82, 0.22]
+        maxBpm: 138,
+        bpmTolerance: 2.6,
+        syncHoldSeconds: 3.5,
+        initialWeights: [0.82, 0.22],
+        lanes: [
+          {
+            label: "West Chamber",
+            targetBpm: 96,
+            minBpm: 72,
+            maxBpm: 120,
+            bpmTolerance: 2.6
+          },
+          {
+            label: "East Chamber",
+            targetBpm: 112,
+            minBpm: 84,
+            maxBpm: 140,
+            bpmTolerance: 2.6
+          }
+        ]
       },
       movingPlatforms: [
         {
           id: "mp-1",
           label: "West Rigging Ferry",
-          startX: 378,
+          startX: 376,
           startY: 456,
-          endX: 492,
+          endX: 488,
           endY: 392,
           width: 116,
           height: 20,
-          speedMultiplier: 1.0,
+          speedMultiplier: 1.1,
           cadenceBeats: 2,
-          phaseOffset: 0
+          phaseOffset: 0,
+          tempoChannel: 0
         },
         {
           id: "mp-2",
           label: "East Rigging Ferry",
           startX: 786,
           startY: 392,
-          endX: 786,
-          endY: 466,
+          endX: 896,
+          endY: 454,
           width: 116,
           height: 20,
-          speedMultiplier: 1.5,
+          speedMultiplier: 1.4,
           cadenceBeats: 2,
-          phaseOffset: Math.PI * 0.5
+          phaseOffset: Math.PI * 0.5,
+          tempoChannel: 1
         }
       ],
       conveyors: [
-        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 85 },
-        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 85 }
+        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 86 },
+        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 86 }
       ],
       cannons: [
         {
           id: "can-1",
-          startX: 350,
-          endX: 575,
+          startX: 348,
+          endX: 590,
           y: 604,
-          idleDuration: 1.4,
-          warningDuration: 1.0,
-          moveDuration: 1.35,
-          initialDelay: 0.4
+          idleDuration: 1.35,
+          warningDuration: 0.95,
+          moveDuration: 1.3,
+          initialDelay: 0.35
         },
         {
           id: "can-2",
           startX: 952,
-          endX: 700,
+          endX: 660,
           y: 604,
-          idleDuration: 1.4,
+          idleDuration: 1.35,
+          warningDuration: 0.95,
+          moveDuration: 1.3,
+          initialDelay: 1.65
+        },
+        {
+          id: "can-3",
+          startX: 158,
+          endX: 314,
+          y: 468,
+          idleDuration: 1.5,
           warningDuration: 1.0,
           moveDuration: 1.35,
-          initialDelay: 1.7
+          initialDelay: 0.85
+        },
+        {
+          id: "can-4",
+          startX: 506,
+          endX: 720,
+          y: 382,
+          idleDuration: 1.45,
+          warningDuration: 1.0,
+          moveDuration: 1.3,
+          initialDelay: 1.25
         }
       ],
       resources: {
-        maxCapacity: 85,
+        maxCapacity: 76,
         activationCost: 20,
-        regenRate: 9.0,
-        regenDelay: 0.8,
-        lowThresholdRatio: 0.3
+        regenRate: 7.5,
+        regenDelay: 0.95,
+        lowThresholdRatio: 0.34
       },
-      timeLimitSeconds: 130,
+      timeLimitSeconds: 115,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Lock 102 BPM Through Fog & Cannons",
+        title: "Sync Both Chambers, Dodge Cannons & Ring Bell",
         targetSyncPercent: 100
       }
     },
