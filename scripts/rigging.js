@@ -161,6 +161,15 @@
     if (keyLeft && !keyRight) keyDir = -1;
     else if (keyRight && !keyLeft) keyDir = 1;
 
+    if (
+      input.wasKeyReleased("KeyQ") ||
+      input.wasKeyReleased("KeyE") ||
+      input.wasKeyReleased("KeyJ") ||
+      input.wasKeyReleased("KeyL")
+    ) {
+      mechanismActivated = true;
+    }
+
     const pendulumPhase =
       tempoState && tempoState.pendulumPhase !== undefined
         ? tempoState.pendulumPhase
