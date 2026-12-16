@@ -79,7 +79,7 @@
   }
 
   function updateConveyors(system, input, dt, audio, resources) {
-    if (!system || !system.enabled) return;
+    if (!system || !system.enabled) return { activated: false };
 
     system.elapsed += dt;
 
@@ -96,6 +96,7 @@
     system.leverHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, system.leverRect);
 
+    let activated = false;
     if (
       input.wasKeyPressed("Space") ||
       input.wasKeyPressed("KeyF") ||
@@ -103,6 +104,7 @@
     ) {
       if (!resources || GM.Resources.tryConsume(resources, undefined, audio)) {
         activateMechanism(system, audio);
+        activated = true;
       }
     }
 
@@ -118,6 +120,8 @@
       conv.rollerAngle +=
         ((conv.direction * conv.speed * spinBoost) / Math.max(6, conv.height * 0.5)) * dt;
     }
+
+    return { activated: activated };
   }
 
   /**

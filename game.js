@@ -27,12 +27,17 @@
       resources: GM.Resources.create(initialLevel),
       rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
+      score: 0,
+      remainingTime: initialLevel.timeLimitSeconds || 120,
+      mechanismActivations: 0,
+      objectiveProgress: 0,
       levelFailed: false,
+      failureReason: "",
       crossingSafety: { safe: false, reason: "", safeCount: 0, totalCount: 0 },
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
-      backToMenuRect: { x: LOGICAL_WIDTH - 146, y: 15, width: 120, height: 28 },
+      backToMenuRect: { x: LOGICAL_WIDTH - 142, y: 12, width: 112, height: 28 },
       backToMenuHovered: false,
-      nextLevelRect: { x: LOGICAL_WIDTH - 302, y: 15, width: 146, height: 28 },
+      nextLevelRect: { x: LOGICAL_WIDTH - 284, y: 12, width: 132, height: 28 },
       nextLevelHovered: false,
       retryRect: { x: LOGICAL_WIDTH / 2 - 190, y: 396, width: 174, height: 46 },
       retryHovered: false,
@@ -41,7 +46,7 @@
     };
   }
 
-  function startLevel(state, levelId) {
+  function startLevel(state, levelId, preserveScore) {
     const level = GM.Levels.getById(levelId);
     if (!level) return;
 
@@ -57,7 +62,14 @@
     state.resources = GM.Resources.create(level);
     state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
+    if (!preserveScore) {
+      state.score = 0;
+    }
+    state.remainingTime = level.timeLimitSeconds || 120;
+    state.mechanismActivations = 0;
+    state.objectiveProgress = 0;
     state.levelFailed = false;
+    state.failureReason = "";
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
       state.platforms,
       state.player,
@@ -71,6 +83,9 @@
     if (activeLevel.id < GM.Levels.TOTAL_COUNT) {
       state.progression.unlockedIds.add(activeLevel.id + 1);
     }
+    // Completion + remaining time bonus
+    const timeBonus = Math.round(state.remainingTime * 10);
+    state.score += 500 + activeLevel.difficulty * 150 + timeBonus;
     GM.Levels.saveProgression(state.progression);
   }
 
@@ -87,7 +102,7 @@
       (state.retryHovered && pointer.justPressed)
     ) {
       state.audio.playClick();
-      startLevel(state, activeLevel.id);
+      startLevel(state, activeLevel.id, false);
       return;
     }
 
@@ -114,7 +129,7 @@
     if (state.screen === "menu") {
       GM.Menu.update(state.menu, input, dt, state.progression, state.audio, {
         onStartLevel: (levelId) => {
-          startLevel(state, levelId);
+          startLevel(state, levelId, false);
         }
       });
       return;
@@ -123,6 +138,17 @@
     if (state.levelFailed) {
       updateFailureOverlay(state, input, activeLevel);
       return;
+    }
+
+    // Remaining level timer countdown (pauses once level objective is locked)
+    if (!state.tempo.syncLocked) {
+      state.remainingTime = Math.max(0, state.remainingTime - dt);
+      if (state.remainingTime <= 0) {
+        state.levelFailed = true;
+        state.failureReason = "Time expired before synchronizing the galleon cadence.";
+        state.audio.playFail();
+        return;
+      }
     }
 
     // 1. Update rigging ballast weights, tempo clocks, platforms, conveyors, resources & cannons
@@ -135,6 +161,8 @@
       state.resources
     );
     if (riggingResult && riggingResult.mechanismActivated) {
+      state.mechanismActivations += 1;
+      state.score += 25;
       GM.Conveyors.activate(state.conveyors, state.audio);
     }
 
@@ -143,7 +171,19 @@
     });
     GM.Resources.update(state.resources, dt, state.tempo.isSynchronized);
     GM.Platforms.update(state.platforms, state.tempo, dt);
-    GM.Conveyors.update(state.conveyors, input, dt, state.audio, state.resources);
+
+    const conveyorResult = GM.Conveyors.update(
+      state.conveyors,
+      input,
+      dt,
+      state.audio,
+      state.resources
+    );
+    if (conveyorResult && conveyorResult.activated) {
+      state.mechanismActivations += 1;
+      state.score += 20;
+    }
+
     GM.Cannons.update(state.cannons, dt, state.audio);
 
     // 2. Update player physics, conveyor belt push & platform collisions
@@ -154,6 +194,24 @@
     );
     GM.Player.update(state.player, input, dt, activeMovingPlatforms, conveyorVx);
 
+    // Continuous real-time score & objective progress updates
+    if (state.tempo.syncLocked) {
+      state.objectiveProgress = 1;
+    } else {
+      const holdPortion = state.tempo.syncProgress * 0.7;
+      const resonancePortion = state.tempo.resonance * 0.3;
+      state.objectiveProgress = Math.max(0, Math.min(0.99, holdPortion + resonancePortion));
+    }
+
+    if (state.tempo.isSynchronized && !state.tempo.syncLocked) {
+      state.score += 85 * dt;
+      if (state.player.ridingPlatformId) {
+        state.score += 45 * dt;
+      }
+    } else if (state.player.ridingPlatformId) {
+      state.score += 15 * dt;
+    }
+
     // 3. Check fair cannon collision & apply obstacle damage / failure
     const hitCannon = GM.Cannons.checkPlayerCollision(state.cannons, state.player);
     if (hitCannon) {
@@ -161,6 +219,7 @@
       const damaged = GM.Player.applyDamage(state.player, cannonCenterX, 1, state.audio);
       if (damaged && state.player.hp <= 0) {
         state.levelFailed = true;
+        state.failureReason = "Struck by moving cannon ballast.";
         return;
       }
     }
@@ -181,7 +240,7 @@
 
     if (input.wasKeyPressed("KeyR")) {
       state.audio.playClick();
-      startLevel(state, activeLevel.id);
+      startLevel(state, activeLevel.id, false);
       return;
     }
 
@@ -191,7 +250,7 @@
       input.wasKeyPressed("KeyN")
     ) {
       state.audio.playClick();
-      startLevel(state, activeLevel.id + 1);
+      startLevel(state, activeLevel.id + 1, true);
       return;
     }
 
@@ -216,31 +275,7 @@
 
     if (state.nextLevelHovered && pointer.justPressed) {
       state.audio.playClick();
-      startLevel(state, activeLevel.id + 1);
-    }
-  }
-
-  function renderSuitIntegrity(ctx, player, startX, centerY) {
-    GM.Renderer.drawText(ctx, "SUIT:", startX, centerY + 4, {
-      font: "700 11px system-ui, sans-serif",
-      color: "#98c4cc"
-    });
-
-    for (let i = 0; i < player.maxHp; i += 1) {
-      const intact = i < player.hp;
-      const hx = startX + 46 + i * 20;
-      ctx.save();
-      ctx.fillStyle = intact ? "#fb7185" : "rgba(148, 163, 184, 0.25)";
-      ctx.strokeStyle = intact ? "#fecdd3" : "rgba(148, 163, 184, 0.35)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(hx - 3.2, centerY - 2, 3.6, 0, Math.PI * 2);
-      ctx.arc(hx + 3.2, centerY - 2, 3.6, 0, Math.PI * 2);
-      ctx.lineTo(hx, centerY + 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      startLevel(state, activeLevel.id + 1, true);
     }
   }
 
@@ -255,14 +290,14 @@
       lineWidth: 2
     });
 
-    GM.Renderer.drawText(ctx, "SUIT BREACHED!", LOGICAL_WIDTH / 2, 282, {
+    GM.Renderer.drawText(ctx, "VOYAGE HALTED!", LOGICAL_WIDTH / 2, 282, {
       font: "800 32px system-ui, sans-serif",
       color: "#fda4af",
       align: "center"
     });
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name} — Struck by moving cannon ballast`,
+      `${activeLevel.code}: ${activeLevel.name} — ${state.failureReason || "Suit breached"}`,
       LOGICAL_WIDTH / 2,
       320,
       {
@@ -273,11 +308,11 @@
     );
     GM.Renderer.drawText(
       ctx,
-      "Watch for the red breech flash and dashed rail warning before cannons roll.",
+      `Final Score: ${GM.Hud.formatScore(state.score)}  •  Activations: ${state.mechanismActivations}`,
       LOGICAL_WIDTH / 2,
       354,
       {
-        font: "400 13.5px system-ui, sans-serif",
+        font: "500 14px system-ui, sans-serif",
         color: "#94a3b8",
         align: "center"
       }
@@ -310,100 +345,6 @@
     ctx.restore();
   }
 
-  function renderLevelHud(ctx, state, activeLevel) {
-    GM.Renderer.drawRoundedRect(ctx, 18, 12, LOGICAL_WIDTH - 36, 34, 6, {
-      fill: "rgba(4, 18, 28, 0.82)",
-      stroke: state.tempo.isSynchronized
-        ? "rgba(94, 234, 212, 0.55)"
-        : "rgba(116, 232, 224, 0.28)",
-      lineWidth: 1.2
-    });
-
-    GM.Renderer.drawText(
-      ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  A/D: Move  •  Q/E or Drag: Weights`,
-      32,
-      34,
-      {
-        font: "600 13px system-ui, sans-serif",
-        color: "#e6f7f8"
-      }
-    );
-
-    GM.Resources.renderGauge(ctx, state.resources, 632, 26, 166, 14);
-    renderSuitIntegrity(ctx, state.player, 824, 29);
-
-    // Crossing safety indicator pill (compact bottom deck apron banner)
-    const safety = state.crossingSafety;
-    if (safety && safety.totalCount > 0) {
-      const badgeW = 460;
-      const badgeX = (LOGICAL_WIDTH - badgeW) / 2;
-      const badgeY = LOGICAL_HEIGHT - 34;
-      GM.Renderer.drawRoundedRect(ctx, badgeX, badgeY, badgeW, 24, 5, {
-        fill: safety.safe ? "rgba(8, 52, 54, 0.88)" : "rgba(48, 26, 12, 0.86)",
-        stroke: safety.safe ? "#5eead4" : "#f59e0b",
-        lineWidth: 1.3
-      });
-      GM.Renderer.drawText(
-        ctx,
-        `CROSSING (${safety.safeCount}/${safety.totalCount}): ${safety.reason}`,
-        LOGICAL_WIDTH / 2,
-        badgeY + 16,
-        {
-          font: "700 11.5px system-ui, sans-serif",
-          color: safety.safe ? "#5eead4" : "#fbbf24",
-          align: "center"
-        }
-      );
-    }
-
-    if (state.tempo.syncLocked && activeLevel.id < GM.Levels.TOTAL_COUNT) {
-      const nextBtn = state.nextLevelRect;
-      GM.Renderer.drawRoundedRect(
-        ctx,
-        nextBtn.x,
-        nextBtn.y,
-        nextBtn.width,
-        nextBtn.height,
-        6,
-        {
-          fill: state.nextLevelHovered
-            ? "rgba(45, 212, 191, 0.92)"
-            : "rgba(20, 128, 118, 0.88)",
-          stroke: "#99f6e4",
-          lineWidth: 1.5
-        }
-      );
-      GM.Renderer.drawText(
-        ctx,
-        "Next Depth (N)",
-        nextBtn.x + nextBtn.width / 2,
-        nextBtn.y + 18,
-        {
-          font: "700 12px system-ui, sans-serif",
-          color: "#041a29",
-          align: "center"
-        }
-      );
-    }
-
-    const btn = state.backToMenuRect;
-    GM.Renderer.drawRoundedRect(ctx, btn.x, btn.y, btn.width, btn.height, 6, {
-      fill: state.backToMenuHovered
-        ? "rgba(26, 98, 114, 0.9)"
-        : "rgba(10, 38, 52, 0.85)",
-      stroke: state.backToMenuHovered
-        ? activeLevel.palette.accent
-        : "rgba(165, 243, 252, 0.35)",
-      lineWidth: 1.5
-    });
-    GM.Renderer.drawText(ctx, "Menu (Esc)", btn.x + btn.width / 2, btn.y + 18, {
-      font: "600 12px system-ui, sans-serif",
-      color: "#eef9fa",
-      align: "center"
-    });
-  }
-
   function render(ctx, state) {
     const activeLevel =
       GM.Levels.getById(state.activeLevelId) || GM.Levels.getById(1);
@@ -427,8 +368,7 @@
       GM.Cannons.render(ctx, state.cannons);
       GM.Rigging.render(ctx, state.rigging, activeLevel, state.tempo);
       GM.Player.render(ctx, state.player);
-      renderLevelHud(ctx, state, activeLevel);
-      GM.Tempo.renderHud(ctx, state.tempo, activeLevel);
+      GM.Hud.render(ctx, state, activeLevel);
       GM.Resources.renderWarningOverlay(ctx, state.resources, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
       // Brief screen edge red tint when hurt

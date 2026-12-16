@@ -72,6 +72,11 @@
         regenRate: 11,
         regenDelay: 0.65,
         lowThresholdRatio: 0.3
+      },
+      timeLimitSeconds: 120,
+      objective: {
+        title: "Match Pendulum to 80 BPM Cadence",
+        targetSyncPercent: 100
       }
     },
     {
@@ -138,6 +143,11 @@
         regenRate: 10,
         regenDelay: 0.7,
         lowThresholdRatio: 0.3
+      },
+      timeLimitSeconds: 120,
+      objective: {
+        title: "Stabilize Reef Shuttle at 90 BPM",
+        targetSyncPercent: 100
       }
     },
     {
@@ -231,6 +241,11 @@
         regenRate: 9.5,
         regenDelay: 0.75,
         lowThresholdRatio: 0.3
+      },
+      timeLimitSeconds: 130,
+      objective: {
+        title: "Sync 3/4 Cadence & Time Conveyors",
+        targetSyncPercent: 100
       }
     },
     {
@@ -324,6 +339,11 @@
         regenRate: 9.0,
         regenDelay: 0.8,
         lowThresholdRatio: 0.3
+      },
+      timeLimitSeconds: 130,
+      objective: {
+        title: "Lock 102 BPM Through Fog & Cannons",
+        targetSyncPercent: 100
       }
     },
     {
@@ -430,6 +450,11 @@
         regenRate: 8.5,
         regenDelay: 0.85,
         lowThresholdRatio: 0.32
+      },
+      timeLimitSeconds: 140,
+      objective: {
+        title: "Align 3 Hoist Platforms at 112 BPM",
+        targetSyncPercent: 100
       }
     },
     {
@@ -547,6 +572,11 @@
         regenRate: 8.0,
         regenDelay: 0.9,
         lowThresholdRatio: 0.32
+      },
+      timeLimitSeconds: 145,
+      objective: {
+        title: "Master 5/4 Eddy Cadence (116 BPM)",
+        targetSyncPercent: 100
       }
     },
     {
@@ -677,6 +707,11 @@
         regenRate: 7.5,
         regenDelay: 0.95,
         lowThresholdRatio: 0.34
+      },
+      timeLimitSeconds: 150,
+      objective: {
+        title: "Lock 4 Swell Platforms at 124 BPM",
+        targetSyncPercent: 100
       }
     },
     {
@@ -819,6 +854,11 @@
         regenRate: 7.0,
         regenDelay: 1.0,
         lowThresholdRatio: 0.35
+      },
+      timeLimitSeconds: 160,
+      objective: {
+        title: "Tame 6/8 Maelstrom at 132 BPM",
+        targetSyncPercent: 100
       }
     },
     {
@@ -961,6 +1001,11 @@
         regenRate: 6.5,
         regenDelay: 1.05,
         lowThresholdRatio: 0.35
+      },
+      timeLimitSeconds: 180,
+      objective: {
+        title: "Conquer 7/8 Tempest at 140 BPM",
+        targetSyncPercent: 100
       }
     }
   ]);
