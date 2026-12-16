@@ -787,6 +787,46 @@
     ctx.restore();
   }
 
+  function drawTwinDeckZones(ctx, cfg) {
+    ctx.save();
+
+    // Subtle divider beam separating Upper Deck & Lower Deck areas
+    ctx.strokeStyle = "rgba(155, 114, 207, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(110, 422);
+    ctx.lineTo(1170, 422);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Upper Deck plaque
+    GM.Renderer.drawRoundedRect(ctx, 116, 294, 168, 22, 5, {
+      fill: "rgba(12, 24, 42, 0.8)",
+      stroke: cfg.biolumColor,
+      lineWidth: 1.1
+    });
+    GM.Renderer.drawText(ctx, "UPPER DECK • METRONOME 1", 200, 309, {
+      font: "700 9.5px system-ui, sans-serif",
+      color: "#d8f3f8",
+      align: "center"
+    });
+
+    // Lower Deck plaque
+    GM.Renderer.drawRoundedRect(ctx, 116, 514, 168, 22, 5, {
+      fill: "rgba(12, 24, 42, 0.8)",
+      stroke: cfg.biolumColor,
+      lineWidth: 1.1
+    });
+    GM.Renderer.drawText(ctx, "LOWER DECK • METRONOME 2", 200, 529, {
+      font: "700 9.5px system-ui, sans-serif",
+      color: "#d8f3f8",
+      align: "center"
+    });
+
+    ctx.restore();
+  }
+
   function renderEnvironment(ctx, env, level) {
     const cfg = resolveEnvConfig(level);
     drawWaterAndLighting(ctx, env, cfg);
@@ -795,6 +835,9 @@
     drawMainDeck(ctx, env);
     drawPlatformsAndSupports(ctx);
     drawDecorations(ctx, env, cfg);
+    if (level && level.twinDecks) {
+      drawTwinDeckZones(ctx, cfg);
+    }
     drawBubblesAndParticles(ctx, env, cfg);
   }
 

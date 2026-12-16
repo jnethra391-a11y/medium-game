@@ -586,13 +586,14 @@
     {
       id: 6,
       code: "LVL-06",
-      name: "Siren's Eddy",
-      subtitle: "Shifting Currents & 5/4 Pulses",
-      bpm: 116,
+      name: "Twin Deck Challenge",
+      subtitle: "Synchronize Upper & Lower Ship Decks",
+      bpm: 118,
       timeSignature: { beatsPerBar: 5, beatUnit: 4 },
       difficulty: 6,
       measures: 24,
       unlockedByDefault: false,
+      twinDecks: true,
       palette: { sky: "#181f36", sea: "#1e3a52", accent: "#9b72cf" },
       environment: {
         waterTop: "#082942",
@@ -605,54 +606,78 @@
         biolumColor: "#67e8f9",
         currentSpeed: 1.5
       },
-      mechanics: ["odd-meter", "whirlpool-drift"],
+      mechanics: ["twin-decks", "split-rigging", "conveyor-reversal"],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 116,
-        minBpm: 84,
-        maxBpm: 148,
-        bpmTolerance: 2.4,
-        syncHoldSeconds: 4.5,
-        initialWeights: [0.74, 0.72]
+        mode: "split",
+        targetBpm: 118,
+        minBpm: 82,
+        maxBpm: 158,
+        bpmTolerance: 2.3,
+        syncHoldSeconds: 3.8,
+        initialWeights: [0.76, 0.24],
+        lanes: [
+          {
+            label: "Upper Deck",
+            targetBpm: 112,
+            minBpm: 82,
+            maxBpm: 142,
+            bpmTolerance: 2.3
+          },
+          {
+            label: "Lower Deck",
+            targetBpm: 126,
+            minBpm: 94,
+            maxBpm: 158,
+            bpmTolerance: 2.3
+          }
+        ]
       },
       movingPlatforms: [
         {
           id: "mp-1",
-          label: "Eddy Ferry West",
-          startX: 378,
+          label: "Upper West Ferry",
+          startX: 376,
           startY: 462,
-          endX: 520,
-          endY: 332,
-          width: 112,
+          endX: 488,
+          endY: 382,
+          width: 114,
           height: 20,
-          speedMultiplier: 1.0,
+          speedMultiplier: 1.15,
           cadenceBeats: 2,
-          phaseOffset: 0
+          phaseOffset: 0,
+          tempoChannel: 0
         },
         {
           id: "mp-2",
-          label: "Upper Span",
-          startX: 436,
+          label: "Upper Sky Span",
+          startX: 432,
           startY: 286,
-          endX: 730,
+          endX: 734,
           endY: 286,
-          width: 112,
+          width: 114,
           height: 18,
           speedMultiplier: 1.5,
           cadenceBeats: 2,
-          phaseOffset: Math.PI
+          phaseOffset: Math.PI,
+          tempoChannel: 0
         },
         {
           id: "mp-3",
-          label: "Eddy Ferry East",
-          startX: 790,
-          startY: 332,
-          endX: 650,
+          label: "Lower East Ferry",
+          startX: 786,
+          startY: 382,
+          endX: 896,
           endY: 462,
-          width: 112,
+          width: 114,
           height: 20,
-          speedMultiplier: 1.25,
+          speedMultiplier: 1.35,
           cadenceBeats: 2,
-          phaseOffset: Math.PI * 0.5
+          phaseOffset: Math.PI * 0.5,
+          tempoChannel: 1
         }
       ],
       conveyors: [
@@ -683,25 +708,32 @@
         },
         {
           id: "can-3",
-          startX: 912,
-          endX: 1068,
+          startX: 158,
+          endX: 314,
           y: 468,
-          idleDuration: 1.4,
+          idleDuration: 1.35,
           warningDuration: 0.95,
-          moveDuration: 1.25,
+          moveDuration: 1.2,
           initialDelay: 0.9
         }
       ],
       resources: {
-        maxCapacity: 75,
+        maxCapacity: 70,
         activationCost: 22,
-        regenRate: 8.0,
-        regenDelay: 0.9,
-        lowThresholdRatio: 0.32
+        regenRate: 6.8,
+        regenDelay: 1.0,
+        lowThresholdRatio: 0.35
       },
-      timeLimitSeconds: 145,
+      timeLimitSeconds: 110,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Master 5/4 Eddy Cadence (116 BPM)",
+        title: "Sync Twin Decks (112 & 126 BPM) & Ring Bell",
         targetSyncPercent: 100
       }
     },

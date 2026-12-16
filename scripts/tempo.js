@@ -492,6 +492,29 @@
     const accent = (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
 
     if (tempo.mode === "split" && tempo.lanes && tempo.lanes.length >= 2) {
+      const isTwinDecks = Boolean(activeLevel && activeLevel.twinDecks);
+      if (isTwinDecks) {
+        drawChronometerDial(
+          ctx,
+          640,
+          334,
+          36,
+          tempo.lanes[0],
+          accent,
+          tempo.lanes[0].isSynchronized ? "UP SYNC" : "UPPER DECK"
+        );
+        drawChronometerDial(
+          ctx,
+          640,
+          524,
+          36,
+          tempo.lanes[1],
+          accent,
+          tempo.lanes[1].isSynchronized ? "LO SYNC" : "LOWER DECK"
+        );
+        return;
+      }
+
       drawChronometerDial(
         ctx,
         580,
