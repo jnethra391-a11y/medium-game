@@ -84,9 +84,9 @@
     {
       id: 2,
       code: "LVL-02",
-      name: "Breakwater Reef",
-      subtitle: "Swelling Tides & Off-Beat Buoys",
-      bpm: 90,
+      name: "Split Rigging",
+      subtitle: "Synchronize Two Independent Lanes",
+      bpm: 96,
       timeSignature: { beatsPerBar: 4, beatUnit: 4 },
       difficulty: 2,
       measures: 16,
@@ -103,52 +103,95 @@
         biolumColor: "#2dd4bf",
         currentSpeed: 1.15
       },
-      mechanics: ["basic-pulse", "syncopated-buoys"],
+      mechanics: ["basic-pulse", "split-rigging"],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 90,
-        minBpm: 62,
-        maxBpm: 118,
-        bpmTolerance: 3.2,
-        syncHoldSeconds: 3.5,
-        initialWeights: [0.78, 0.35]
+        mode: "split",
+        targetBpm: 96,
+        minBpm: 64,
+        maxBpm: 132,
+        bpmTolerance: 3.5,
+        syncHoldSeconds: 3.0,
+        initialWeights: [0.18, 0.82],
+        lanes: [
+          {
+            label: "Port Lane",
+            targetBpm: 88,
+            minBpm: 64,
+            maxBpm: 112,
+            bpmTolerance: 3.5
+          },
+          {
+            label: "Stbd Lane",
+            targetBpm: 104,
+            minBpm: 76,
+            maxBpm: 132,
+            bpmTolerance: 3.5
+          }
+        ]
       },
       movingPlatforms: [
         {
           id: "mp-1",
-          label: "Port Tide Shuttle",
-          startX: 384,
-          startY: 446,
-          endX: 756,
-          endY: 446,
-          width: 136,
+          label: "Port Split Ferry",
+          startX: 376,
+          startY: 454,
+          endX: 486,
+          endY: 392,
+          width: 116,
           height: 20,
           speedMultiplier: 1.0,
           cadenceBeats: 2,
-          phaseOffset: 0
+          phaseOffset: 0,
+          tempoChannel: 0
+        },
+        {
+          id: "mp-2",
+          label: "Stbd Split Ferry",
+          startX: 786,
+          startY: 392,
+          endX: 896,
+          endY: 454,
+          width: 116,
+          height: 20,
+          speedMultiplier: 1.25,
+          cadenceBeats: 2,
+          phaseOffset: Math.PI,
+          tempoChannel: 1
         }
       ],
       cannons: [
         {
           id: "can-1",
-          startX: 690,
-          endX: 952,
+          startX: 500,
+          endX: 950,
           y: 604,
-          idleDuration: 1.8,
-          warningDuration: 1.15,
-          moveDuration: 1.65,
-          initialDelay: 0.7
+          idleDuration: 1.7,
+          warningDuration: 1.1,
+          moveDuration: 1.5,
+          initialDelay: 0.8
         }
       ],
       resources: {
         maxCapacity: 95,
-        activationCost: 18,
+        activationCost: 16,
         regenRate: 10,
         regenDelay: 0.7,
         lowThresholdRatio: 0.3
       },
-      timeLimitSeconds: 120,
+      timeLimitSeconds: 135,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Stabilize Reef Shuttle at 90 BPM",
+        title: "Sync Both Lanes (88 & 104 BPM) & Ring Bell",
         targetSyncPercent: 100
       }
     },

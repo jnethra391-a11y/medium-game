@@ -278,53 +278,152 @@
       lineWidth: tempo.isSynchronized ? 1.6 : 1.1
     });
 
-    // 7. Current Pendulum BPM + Beat Pips
-    GM.Renderer.drawText(ctx, "PENDULUM BPM:", 28, rowY + 21, {
-      font: "700 10.5px system-ui, sans-serif",
-      color: "#8ebac2"
-    });
-    GM.Renderer.drawText(ctx, `${tempo.pendulumBpm.toFixed(1)}`, 120, rowY + 21, {
-      font: "800 13.5px system-ui, sans-serif",
-      color: tempo.isSynchronized ? "#5eead4" : accent
-    });
-    renderBeatPips(
-      ctx,
-      166,
-      rowY + 17,
-      tempo.pendulumBeatCount,
-      beatsPerBar,
-      tempo.pendulumPulse,
-      tempo.isSynchronized ? "#5eead4" : accent,
-      "rgba(152, 196, 204, 0.25)"
-    );
+    const isSplit = Boolean(tempo.mode === "split" && tempo.lanes && tempo.lanes.length >= 2);
 
-    // Divider
-    ctx.strokeStyle = "rgba(165, 243, 252, 0.16)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(272, rowY + 6);
-    ctx.lineTo(272, rowY + rowH - 6);
-    ctx.stroke();
+    if (isSplit) {
+      const l1 = tempo.lanes[0];
+      const l2 = tempo.lanes[1];
 
-    // 8. Target Platform Cadence + Beat Pips
-    GM.Renderer.drawText(ctx, "TARGET CADENCE:", 284, rowY + 21, {
-      font: "700 10.5px system-ui, sans-serif",
-      color: "#8ebac2"
-    });
-    GM.Renderer.drawText(ctx, `${tempo.targetBpm} BPM`, 386, rowY + 21, {
-      font: "800 13.5px system-ui, sans-serif",
-      color: "#5eead4"
-    });
-    renderBeatPips(
-      ctx,
-      452,
-      rowY + 17,
-      tempo.platformBeatCount,
-      beatsPerBar,
-      tempo.platformPulse,
-      "#5eead4",
-      "rgba(94, 234, 212, 0.22)"
-    );
+      // Lane 1 Pendulum vs Target Cadence + Sync Indicator
+      GM.Renderer.drawText(ctx, "L1:", 26, rowY + 21, {
+        font: "800 11px system-ui, sans-serif",
+        color: "#99d5dc"
+      });
+      GM.Renderer.drawText(
+        ctx,
+        `${l1.pendulumBpm.toFixed(1)}/${l1.targetBpm} BPM`,
+        50,
+        rowY + 21,
+        {
+          font: "800 12px system-ui, sans-serif",
+          color: l1.isSynchronized ? "#5eead4" : accent
+        }
+      );
+      GM.Renderer.drawRoundedRect(ctx, 146, rowY + 6, 54, 22, 4, {
+        fill: l1.isSynchronized ? "rgba(16, 90, 88, 0.9)" : "rgba(55, 32, 14, 0.85)",
+        stroke: l1.isSynchronized ? "#5eead4" : "#f59e0b",
+        lineWidth: 1.2
+      });
+      GM.Renderer.drawText(
+        ctx,
+        l1.isSynchronized ? "SYNC ✓" : "OFF",
+        173,
+        rowY + 21,
+        {
+          font: "800 10px system-ui, sans-serif",
+          color: l1.isSynchronized ? "#ccfbf1" : "#fbbf24",
+          align: "center"
+        }
+      );
+      renderBeatPips(
+        ctx,
+        212,
+        rowY + 17,
+        l1.pendulumBeatCount,
+        beatsPerBar,
+        l1.pendulumPulse,
+        l1.isSynchronized ? "#5eead4" : accent,
+        "rgba(152, 196, 204, 0.25)"
+      );
+
+      // Divider
+      ctx.strokeStyle = "rgba(165, 243, 252, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(272, rowY + 6);
+      ctx.lineTo(272, rowY + rowH - 6);
+      ctx.stroke();
+
+      // Lane 2 Pendulum vs Target Cadence + Sync Indicator
+      GM.Renderer.drawText(ctx, "L2:", 282, rowY + 21, {
+        font: "800 11px system-ui, sans-serif",
+        color: "#99d5dc"
+      });
+      GM.Renderer.drawText(
+        ctx,
+        `${l2.pendulumBpm.toFixed(1)}/${l2.targetBpm} BPM`,
+        306,
+        rowY + 21,
+        {
+          font: "800 12px system-ui, sans-serif",
+          color: l2.isSynchronized ? "#5eead4" : accent
+        }
+      );
+      GM.Renderer.drawRoundedRect(ctx, 412, rowY + 6, 54, 22, 4, {
+        fill: l2.isSynchronized ? "rgba(16, 90, 88, 0.9)" : "rgba(55, 32, 14, 0.85)",
+        stroke: l2.isSynchronized ? "#5eead4" : "#f59e0b",
+        lineWidth: 1.2
+      });
+      GM.Renderer.drawText(
+        ctx,
+        l2.isSynchronized ? "SYNC ✓" : "OFF",
+        439,
+        rowY + 21,
+        {
+          font: "800 10px system-ui, sans-serif",
+          color: l2.isSynchronized ? "#ccfbf1" : "#fbbf24",
+          align: "center"
+        }
+      );
+      renderBeatPips(
+        ctx,
+        478,
+        rowY + 17,
+        l2.pendulumBeatCount,
+        beatsPerBar,
+        l2.pendulumPulse,
+        l2.isSynchronized ? "#5eead4" : accent,
+        "rgba(152, 196, 204, 0.25)"
+      );
+    } else {
+      // 7. Current Pendulum BPM + Beat Pips
+      GM.Renderer.drawText(ctx, "PENDULUM BPM:", 28, rowY + 21, {
+        font: "700 10.5px system-ui, sans-serif",
+        color: "#8ebac2"
+      });
+      GM.Renderer.drawText(ctx, `${tempo.pendulumBpm.toFixed(1)}`, 120, rowY + 21, {
+        font: "800 13.5px system-ui, sans-serif",
+        color: tempo.isSynchronized ? "#5eead4" : accent
+      });
+      renderBeatPips(
+        ctx,
+        166,
+        rowY + 17,
+        tempo.pendulumBeatCount,
+        beatsPerBar,
+        tempo.pendulumPulse,
+        tempo.isSynchronized ? "#5eead4" : accent,
+        "rgba(152, 196, 204, 0.25)"
+      );
+
+      // Divider
+      ctx.strokeStyle = "rgba(165, 243, 252, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(272, rowY + 6);
+      ctx.lineTo(272, rowY + rowH - 6);
+      ctx.stroke();
+
+      // 8. Target Platform Cadence + Beat Pips
+      GM.Renderer.drawText(ctx, "TARGET CADENCE:", 284, rowY + 21, {
+        font: "700 10.5px system-ui, sans-serif",
+        color: "#8ebac2"
+      });
+      GM.Renderer.drawText(ctx, `${tempo.targetBpm} BPM`, 386, rowY + 21, {
+        font: "800 13.5px system-ui, sans-serif",
+        color: "#5eead4"
+      });
+      renderBeatPips(
+        ctx,
+        452,
+        rowY + 17,
+        tempo.platformBeatCount,
+        beatsPerBar,
+        tempo.platformPulse,
+        "#5eead4",
+        "rgba(94, 234, 212, 0.22)"
+      );
+    }
 
     // Divider
     ctx.beginPath();

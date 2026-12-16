@@ -27,6 +27,7 @@
         speedMultiplier: def.speedMultiplier || 1.0,
         cadenceBeats: def.cadenceBeats || 2,
         phaseOffset: startPhase,
+        tempoChannel: def.tempoChannel !== undefined ? def.tempoChannel : 0,
         phase: startPhase,
         progress: t,
         x: x,
@@ -45,28 +46,41 @@
     };
   }
 
+  function resolvePlatformChannel(tempo, plat) {
+    if (
+      tempo &&
+      tempo.mode === "split" &&
+      Array.isArray(tempo.lanes) &&
+      tempo.lanes[plat.tempoChannel]
+    ) {
+      return tempo.lanes[plat.tempoChannel];
+    }
+    return tempo;
+  }
+
   function updateMovingPlatforms(system, tempo, dt) {
     if (!system) return;
     system.elapsed += dt;
 
-    const targetBpm = (tempo && tempo.targetBpm) || 80;
-    const pendulumBpm = (tempo && tempo.pendulumBpm) || targetBpm;
-    const isSynced = Boolean(tempo && tempo.isSynchronized);
-    const resonance = tempo ? tempo.resonance : 0.5;
-
     for (let i = 0; i < system.platforms.length; i += 1) {
       const plat = system.platforms[i];
+      const ch = resolvePlatformChannel(tempo, plat);
+      const targetBpm = (ch && ch.targetBpm) || 80;
+      const pendulumBpm = (ch && ch.pendulumBpm) || targetBpm;
+      const isSynced = Boolean(ch && ch.isSynchronized);
+      const resonance = ch ? ch.resonance : 0.5;
+
       const prevX = plat.x;
       const prevY = plat.y;
 
       // Cadence angular speed driven by assigned speedMultiplier & cadenceBeats;
-      // synchronized smoothly with the pendulum phase when BPM matches.
+      // synchronized smoothly with the assigned lane pendulum phase when BPM matches.
       const activeBpm = isSynced
         ? pendulumBpm
         : targetBpm * 0.5 + pendulumBpm * 0.5;
       const beatRate = (activeBpm / 60) * (plat.speedMultiplier / plat.cadenceBeats);
       const targetPhase =
-        ((tempo ? tempo.pendulumPhase : system.elapsed * Math.PI) *
+        ((ch ? ch.pendulumPhase : system.elapsed * Math.PI) *
           (plat.speedMultiplier / plat.cadenceBeats)) +
         plat.phaseOffset;
 
@@ -231,7 +245,11 @@
 
       // Speed & safety tag underneath the platform
       const speedLabel = `${plat.speedMultiplier.toFixed(2).replace(/\.00$/, ".0")}x`;
-      const tag = plat.safeToCross ? `SAFE • ${speedLabel}` : `WAIT • ${speedLabel}`;
+      const lanePrefix =
+        tempo && tempo.mode === "split" ? `L${plat.tempoChannel + 1} ` : "";
+      const tag = plat.safeToCross
+        ? `${lanePrefix}SAFE • ${speedLabel}`
+        : `${lanePrefix}WAIT • ${speedLabel}`;
       GM.Renderer.drawText(
         ctx,
         tag,

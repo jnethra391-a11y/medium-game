@@ -7,6 +7,8 @@
     const baseBpm = (level && level.bpm) || 80;
     const custom = (level && level.tempoSync) || {};
     return {
+      mode: custom.mode || "combined",
+      lanes: Array.isArray(custom.lanes) ? custom.lanes : null,
       targetBpm: custom.targetBpm || baseBpm,
       minBpm: custom.minBpm || Math.max(40, baseBpm - 24),
       maxBpm: custom.maxBpm || baseBpm + 24,
@@ -18,10 +20,43 @@
     };
   }
 
+  function createLaneState(laneCfg, idx, defaultBpm) {
+    const targetBpm = laneCfg.targetBpm || defaultBpm;
+    return {
+      index: idx,
+      label: laneCfg.label || `Lane ${idx + 1}`,
+      targetBpm: targetBpm,
+      minBpm: laneCfg.minBpm || Math.max(40, targetBpm - 24),
+      maxBpm: laneCfg.maxBpm || targetBpm + 24,
+      bpmTolerance: laneCfg.bpmTolerance || 3.5,
+      pendulumBpm: targetBpm,
+      bpmDiff: 0,
+      pendulumTimer: 0,
+      pendulumBeatCount: 0,
+      pendulumPulse: 0,
+      pendulumPhase: 0,
+      platformTimer: 0,
+      platformBeatCount: 0,
+      platformPulse: 0,
+      platformPhase: 0,
+      resonance: 0,
+      isSynchronized: false,
+      wasSynchronized: false,
+      syncWavePhase: 0
+    };
+  }
+
   function createTempoSystem(level) {
     const cfg = resolveTempoConfig(level);
+    const lanes =
+      cfg.mode === "split" && cfg.lanes
+        ? cfg.lanes.map((laneCfg, idx) => createLaneState(laneCfg, idx, cfg.targetBpm))
+        : null;
+
     return {
+      mode: cfg.mode,
       config: cfg,
+      lanes: lanes,
       pendulumBpm: cfg.targetBpm,
       targetBpm: cfg.targetBpm,
       bpmDiff: 0,
@@ -55,8 +90,7 @@
   }
 
   /**
-   * Computes the ideal combined norm position on Track 1 & Track 2 for targetBpm,
-   * used to render subtle calibration reference markers on the chronometer.
+   * Computes the ideal norm position on a track/lane for its targetBpm.
    */
   function getTargetNorm(cfg) {
     const span = cfg.maxBpm - cfg.minBpm;
@@ -64,52 +98,134 @@
     return Math.max(0, Math.min(1, (cfg.targetBpm - cfg.minBpm) / span));
   }
 
+  function updateClockChannel(channel, normPos, beatsPerBar, dt, audio, playAudio) {
+    const span = channel.maxBpm - channel.minBpm;
+    channel.pendulumBpm = channel.minBpm + Math.max(0, Math.min(1, normPos)) * span;
+    channel.bpmDiff = Math.abs(channel.pendulumBpm - channel.targetBpm);
+
+    const pendulumInterval = 60 / Math.max(30, channel.pendulumBpm);
+    channel.pendulumTimer += dt;
+    while (channel.pendulumTimer >= pendulumInterval) {
+      channel.pendulumTimer -= pendulumInterval;
+      channel.pendulumBeatCount += 1;
+      channel.pendulumPulse = 1;
+      if (audio && playAudio) {
+        audio.playTick(channel.pendulumBeatCount % beatsPerBar === 0);
+      }
+    }
+    channel.pendulumPulse = Math.max(0, channel.pendulumPulse - dt * 3.4);
+    channel.pendulumPhase =
+      (channel.pendulumTimer / pendulumInterval + (channel.pendulumBeatCount % 2)) *
+      Math.PI;
+
+    const platformInterval = 60 / Math.max(30, channel.targetBpm);
+    channel.platformTimer += dt;
+    while (channel.platformTimer >= platformInterval) {
+      channel.platformTimer -= platformInterval;
+      channel.platformBeatCount += 1;
+      channel.platformPulse = 1;
+      if (audio && playAudio && !channel.isSynchronized) {
+        audio.playPlatformBeat(channel.platformBeatCount % beatsPerBar === 0);
+      }
+    }
+    channel.platformPulse = Math.max(0, channel.platformPulse - dt * 3.4);
+    channel.platformPhase =
+      (channel.platformTimer / platformInterval + (channel.platformBeatCount % 2)) *
+      Math.PI;
+
+    const maxSpread = channel.bpmTolerance * 3.5;
+    channel.resonance = Math.max(0, Math.min(1, 1 - channel.bpmDiff / maxSpread));
+    channel.wasSynchronized = channel.isSynchronized;
+    channel.isSynchronized = channel.bpmDiff <= channel.bpmTolerance;
+
+    if (channel.isSynchronized) {
+      channel.syncWavePhase += dt * 4.5;
+    }
+    if (channel.isSynchronized && !channel.wasSynchronized && audio) {
+      audio.playSyncChime(false);
+    }
+  }
+
   function updateTempoSystem(tempo, rigging, dt, audio, onSyncLocked) {
     const cfg = tempo.config;
-    tempo.targetBpm = cfg.targetBpm;
-    tempo.pendulumBpm = computePendulumBpm(rigging, cfg);
-    tempo.bpmDiff = Math.abs(tempo.pendulumBpm - tempo.targetBpm);
 
-    // 1. Pendulum clock driven by ballast weight BPM
-    const pendulumInterval = 60 / Math.max(30, tempo.pendulumBpm);
-    tempo.pendulumTimer += dt;
-    while (tempo.pendulumTimer >= pendulumInterval) {
-      tempo.pendulumTimer -= pendulumInterval;
-      tempo.pendulumBeatCount += 1;
-      tempo.pendulumPulse = 1;
-      if (audio) {
-        audio.playTick(tempo.pendulumBeatCount % cfg.beatsPerBar === 0);
+    if (tempo.mode === "split" && tempo.lanes && tempo.lanes.length > 0) {
+      let allSynced = true;
+      let resonanceSum = 0;
+
+      for (let i = 0; i < tempo.lanes.length; i += 1) {
+        const lane = tempo.lanes[i];
+        const track = rigging && rigging.tracks && rigging.tracks[i];
+        const normPos = track ? track.normPos : 0.5;
+        const isSelected = !rigging || rigging.selectedTrackIndex === i;
+
+        updateClockChannel(lane, normPos, cfg.beatsPerBar, dt, audio, isSelected);
+        if (!lane.isSynchronized) {
+          allSynced = false;
+        }
+        resonanceSum += lane.resonance;
       }
-    }
-    tempo.pendulumPulse = Math.max(0, tempo.pendulumPulse - dt * 3.4);
-    tempo.pendulumPhase =
-      (tempo.pendulumTimer / pendulumInterval + (tempo.pendulumBeatCount % 2)) *
-      Math.PI;
 
-    // 2. Platform cadence clock driven by level target BPM
-    const platformInterval = 60 / Math.max(30, tempo.targetBpm);
-    tempo.platformTimer += dt;
-    while (tempo.platformTimer >= platformInterval) {
-      tempo.platformTimer -= platformInterval;
-      tempo.platformBeatCount += 1;
-      tempo.platformPulse = 1;
-      if (audio && !tempo.isSynchronized) {
-        audio.playPlatformBeat(tempo.platformBeatCount % cfg.beatsPerBar === 0);
+      const primary = tempo.lanes[0];
+      tempo.pendulumBpm = primary.pendulumBpm;
+      tempo.targetBpm = primary.targetBpm;
+      tempo.bpmDiff = primary.bpmDiff;
+      tempo.pendulumBeatCount = primary.pendulumBeatCount;
+      tempo.pendulumPulse = primary.pendulumPulse;
+      tempo.pendulumPhase = primary.pendulumPhase;
+      tempo.platformBeatCount = primary.platformBeatCount;
+      tempo.platformPulse = primary.platformPulse;
+      tempo.platformPhase = primary.platformPhase;
+      tempo.resonance = resonanceSum / tempo.lanes.length;
+
+      tempo.wasSynchronized = tempo.isSynchronized;
+      tempo.isSynchronized = allSynced;
+    } else {
+      tempo.targetBpm = cfg.targetBpm;
+      tempo.pendulumBpm = computePendulumBpm(rigging, cfg);
+      tempo.bpmDiff = Math.abs(tempo.pendulumBpm - tempo.targetBpm);
+
+      // 1. Pendulum clock driven by ballast weight BPM
+      const pendulumInterval = 60 / Math.max(30, tempo.pendulumBpm);
+      tempo.pendulumTimer += dt;
+      while (tempo.pendulumTimer >= pendulumInterval) {
+        tempo.pendulumTimer -= pendulumInterval;
+        tempo.pendulumBeatCount += 1;
+        tempo.pendulumPulse = 1;
+        if (audio) {
+          audio.playTick(tempo.pendulumBeatCount % cfg.beatsPerBar === 0);
+        }
       }
-    }
-    tempo.platformPulse = Math.max(0, tempo.platformPulse - dt * 3.4);
-    tempo.platformPhase =
-      (tempo.platformTimer / platformInterval + (tempo.platformBeatCount % 2)) *
-      Math.PI;
+      tempo.pendulumPulse = Math.max(0, tempo.pendulumPulse - dt * 3.4);
+      tempo.pendulumPhase =
+        (tempo.pendulumTimer / pendulumInterval + (tempo.pendulumBeatCount % 2)) *
+        Math.PI;
 
-    // 3. Synchronization detection
-    const maxSpread = cfg.bpmTolerance * 3.5;
-    tempo.resonance = Math.max(0, Math.min(1, 1 - tempo.bpmDiff / maxSpread));
-    tempo.wasSynchronized = tempo.isSynchronized;
-    tempo.isSynchronized = tempo.bpmDiff <= cfg.bpmTolerance;
+      // 2. Platform cadence clock driven by level target BPM
+      const platformInterval = 60 / Math.max(30, tempo.targetBpm);
+      tempo.platformTimer += dt;
+      while (tempo.platformTimer >= platformInterval) {
+        tempo.platformTimer -= platformInterval;
+        tempo.platformBeatCount += 1;
+        tempo.platformPulse = 1;
+        if (audio && !tempo.isSynchronized) {
+          audio.playPlatformBeat(tempo.platformBeatCount % cfg.beatsPerBar === 0);
+        }
+      }
+      tempo.platformPulse = Math.max(0, tempo.platformPulse - dt * 3.4);
+      tempo.platformPhase =
+        (tempo.platformTimer / platformInterval + (tempo.platformBeatCount % 2)) *
+        Math.PI;
 
-    if (tempo.isSynchronized && !tempo.wasSynchronized && audio) {
-      audio.playSyncChime(false);
+      // 3. Synchronization detection
+      const maxSpread = cfg.bpmTolerance * 3.5;
+      tempo.resonance = Math.max(0, Math.min(1, 1 - tempo.bpmDiff / maxSpread));
+      tempo.wasSynchronized = tempo.isSynchronized;
+      tempo.isSynchronized = tempo.bpmDiff <= cfg.bpmTolerance;
+
+      if (tempo.isSynchronized && !tempo.wasSynchronized && audio) {
+        audio.playSyncChime(false);
+      }
     }
 
     if (tempo.isSynchronized) {
@@ -180,96 +296,123 @@
     ctx.restore();
   }
 
-  /**
-   * Renders the central Galleon Cadence Chronometer showing the Platform Cadence
-   * pendulum vs the Ballast Pendulum and harmonic resonance feedback.
-   */
-  function renderChronometer(ctx, tempo, activeLevel) {
-    const cx = 640;
-    const cy = 320;
-    const radius = 44;
-    const accent = (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
-
+  function drawChronometerDial(ctx, cx, cy, radius, channel, accent, badgeLabel) {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Expanding harmonic ring when tempo matches platform cadence
-    if (tempo.isSynchronized) {
-      const wave = (tempo.syncWavePhase % (Math.PI * 2)) / (Math.PI * 2);
+    if (channel.isSynchronized) {
+      const wave = (channel.syncWavePhase % (Math.PI * 2)) / (Math.PI * 2);
       ctx.globalAlpha = (1 - wave) * 0.55;
       ctx.strokeStyle = "#5eead4";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, radius + wave * 34, 0, Math.PI * 2);
+      ctx.arc(0, 0, radius + wave * 30, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
-    // Brass chronometer housing
-    if (tempo.isSynchronized) {
+    if (channel.isSynchronized) {
       ctx.shadowColor = "#5eead4";
       ctx.shadowBlur = 18;
     }
     ctx.fillStyle = "rgba(5, 22, 34, 0.84)";
-    ctx.strokeStyle = tempo.isSynchronized ? "#5eead4" : accent;
-    ctx.lineWidth = tempo.isSynchronized ? 3 : 2;
+    ctx.strokeStyle = channel.isSynchronized ? "#5eead4" : accent;
+    ctx.lineWidth = channel.isSynchronized ? 3 : 2;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Platform Cadence hand (teal / gold dashed reference)
-    const platAngle = Math.sin(tempo.platformPhase) * 0.65;
+    // Platform Cadence hand
+    const platAngle = Math.sin(channel.platformPhase) * 0.65;
     ctx.save();
     ctx.rotate(platAngle);
     ctx.strokeStyle = "rgba(94, 234, 212, 0.72)";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(0, 12);
-    ctx.lineTo(0, -(radius - 9));
+    ctx.moveTo(0, 10);
+    ctx.lineTo(0, -(radius - 8));
     ctx.stroke();
     ctx.fillStyle = "#5eead4";
     ctx.beginPath();
-    ctx.arc(0, -(radius - 13), 4, 0, Math.PI * 2);
+    ctx.arc(0, -(radius - 12), 3.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Ballast Pendulum hand (amber / white)
-    const pendAngle = Math.sin(tempo.pendulumPhase) * 0.65;
+    // Ballast Pendulum hand
+    const pendAngle = Math.sin(channel.pendulumPhase) * 0.65;
     ctx.save();
     ctx.rotate(pendAngle);
-    ctx.strokeStyle = tempo.isSynchronized ? "#ffffff" : accent;
+    ctx.strokeStyle = channel.isSynchronized ? "#ffffff" : accent;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(0, 12);
-    ctx.lineTo(0, -(radius - 7));
+    ctx.moveTo(0, 10);
+    ctx.lineTo(0, -(radius - 6));
     ctx.stroke();
-    ctx.fillStyle = tempo.isSynchronized ? "#ffffff" : accent;
+    ctx.fillStyle = channel.isSynchronized ? "#ffffff" : accent;
     ctx.beginPath();
-    ctx.arc(0, -(radius - 11), 4.5, 0, Math.PI * 2);
+    ctx.arc(0, -(radius - 10), 4.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Center hub & sync badge
-    ctx.fillStyle = tempo.isSynchronized ? "#5eead4" : "#e6c17a";
+    ctx.fillStyle = channel.isSynchronized ? "#5eead4" : "#e6c17a";
     ctx.beginPath();
-    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
     GM.Renderer.drawText(
       ctx,
-      tempo.isSynchronized ? "SYNCED" : "CADENCE",
+      badgeLabel,
       0,
-      28,
+      radius - 13,
       {
         font: "700 9px system-ui, sans-serif",
-        color: tempo.isSynchronized ? "#5eead4" : "#9dc7cf",
+        color: channel.isSynchronized ? "#5eead4" : "#9dc7cf",
         align: "center"
       }
     );
 
     ctx.restore();
+  }
+
+  /**
+   * Renders the central Galleon Cadence Chronometer (single dial or dual split dials).
+   */
+  function renderChronometer(ctx, tempo, activeLevel) {
+    const accent = (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
+
+    if (tempo.mode === "split" && tempo.lanes && tempo.lanes.length >= 2) {
+      drawChronometerDial(
+        ctx,
+        580,
+        320,
+        38,
+        tempo.lanes[0],
+        accent,
+        tempo.lanes[0].isSynchronized ? "L1 SYNC" : "LANE 1"
+      );
+      drawChronometerDial(
+        ctx,
+        700,
+        320,
+        38,
+        tempo.lanes[1],
+        accent,
+        tempo.lanes[1].isSynchronized ? "L2 SYNC" : "LANE 2"
+      );
+      return;
+    }
+
+    drawChronometerDial(
+      ctx,
+      640,
+      320,
+      44,
+      tempo,
+      accent,
+      tempo.isSynchronized ? "SYNCED" : "CADENCE"
+    );
   }
 
   /**

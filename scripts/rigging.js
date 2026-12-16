@@ -223,8 +223,15 @@
       track.pulleyAngle += dx / track.pulleyRadius;
       track.ropeOffset = (track.ropeOffset + dx) % 24;
 
-      // Pendulum swing driven directly by the BPM-based pendulum clock
-      track.swingAngle = Math.sin(pendulumPhase + i * Math.PI) * 0.44;
+      // Pendulum swing driven directly by the BPM-based pendulum clock (per-lane when split)
+      const lanePhase =
+        tempoState &&
+        tempoState.mode === "split" &&
+        tempoState.lanes &&
+        tempoState.lanes[i]
+          ? tempoState.lanes[i].pendulumPhase
+          : pendulumPhase;
+      track.swingAngle = Math.sin(lanePhase + i * Math.PI) * 0.44;
 
       // Inertia lag tilt when weight slides horizontally
       const targetTilt = Math.max(-0.32, Math.min(0.32, -track.velocityX * 0.00055));
@@ -424,25 +431,36 @@
   }
 
   function renderRigging(ctx, rigging, activeLevel, tempoState) {
-    const isSynced = Boolean(tempoState && tempoState.isSynchronized);
-    const accentColor = isSynced
-      ? "#5eead4"
-      : (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
-    const beatGlow = tempoState ? tempoState.pendulumPulse || 0 : 0;
+    const baseAccent =
+      (activeLevel && activeLevel.palette && activeLevel.palette.accent) || "#d4a656";
+    const isSplit = Boolean(
+      tempoState && tempoState.mode === "split" && Array.isArray(tempoState.lanes)
+    );
 
     for (let i = 0; i < rigging.tracks.length; i += 1) {
       const track = rigging.tracks[i];
+      const lane = isSplit && tempoState.lanes[i] ? tempoState.lanes[i] : tempoState;
+      const laneSynced = Boolean(lane && lane.isSynchronized);
+      const accentColor = laneSynced ? "#5eead4" : baseAccent;
+      const beatGlow = lane ? lane.pendulumPulse || 0 : 0;
+
       const isSelected = i === rigging.selectedTrackIndex;
       const isDragging = i === rigging.draggingTrackIndex;
 
       drawTrackAndRopes(ctx, track, isSelected, accentColor);
 
-      // Optional tutorial target calibration marker on single-track level
-      if (rigging.showTargetMarker && i === 0 && tempoState && tempoState.config) {
-        const targetNorm = GM.Tempo.getTargetNorm(tempoState.config);
+      // Optional target calibration marker (per-track when split, or primary track)
+      const targetCfg =
+        isSplit && tempoState.lanes[i]
+          ? tempoState.lanes[i]
+          : i === 0 && tempoState
+            ? tempoState.config
+            : null;
+      if (rigging.showTargetMarker && targetCfg) {
+        const targetNorm = GM.Tempo.getTargetNorm(targetCfg);
         const markerX = track.x + targetNorm * track.width;
         ctx.save();
-        ctx.fillStyle = isSynced ? "#5eead4" : "rgba(94, 234, 212, 0.85)";
+        ctx.fillStyle = laneSynced ? "#5eead4" : "rgba(94, 234, 212, 0.85)";
         ctx.beginPath();
         ctx.moveTo(markerX, track.y + 11);
         ctx.lineTo(markerX - 6, track.y + 20);
@@ -451,7 +469,7 @@
         ctx.fill();
         GM.Renderer.drawText(
           ctx,
-          `TARGET (${tempoState.targetBpm} BPM)`,
+          `TARGET (${targetCfg.targetBpm} BPM)`,
           markerX,
           track.y + 32,
           {
@@ -461,6 +479,39 @@
           }
         );
         ctx.restore();
+      }
+
+      // Separate synchronization indicator badge per track in split mode
+      if (isSplit && lane) {
+        const badgeX = track.x - 108;
+        const badgeY = track.y - 16;
+        GM.Renderer.drawRoundedRect(ctx, badgeX, badgeY, 92, 32, 6, {
+          fill: laneSynced ? "rgba(10, 56, 58, 0.9)" : "rgba(6, 22, 34, 0.88)",
+          stroke: laneSynced ? "#5eead4" : accentColor,
+          lineWidth: laneSynced ? 1.8 : 1.2
+        });
+        GM.Renderer.drawText(
+          ctx,
+          `L${i + 1}: ${lane.pendulumBpm.toFixed(0)}/${lane.targetBpm}`,
+          badgeX + 46,
+          badgeY + 13,
+          {
+            font: "800 10.5px system-ui, sans-serif",
+            color: laneSynced ? "#ccfbf1" : "#f1f5f9",
+            align: "center"
+          }
+        );
+        GM.Renderer.drawText(
+          ctx,
+          laneSynced ? "SYNCED ✓" : "OFF-BEAT",
+          badgeX + 46,
+          badgeY + 26,
+          {
+            font: "700 9.5px system-ui, sans-serif",
+            color: laneSynced ? "#5eead4" : "#fbbf24",
+            align: "center"
+          }
+        );
       }
 
       drawPendulumAndCarriage(ctx, track, isSelected, isDragging, accentColor, beatGlow);
