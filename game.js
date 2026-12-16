@@ -23,14 +23,20 @@
       tempo: GM.Tempo.create(initialLevel),
       platforms: GM.Platforms.create(initialLevel),
       conveyors: GM.Conveyors.create(initialLevel),
+      cannons: GM.Cannons.create(initialLevel),
       rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
+      levelFailed: false,
       crossingSafety: { safe: false, reason: "", safeCount: 0, totalCount: 0 },
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       backToMenuRect: { x: LOGICAL_WIDTH - 146, y: 15, width: 120, height: 28 },
       backToMenuHovered: false,
       nextLevelRect: { x: LOGICAL_WIDTH - 302, y: 15, width: 146, height: 28 },
-      nextLevelHovered: false
+      nextLevelHovered: false,
+      retryRect: { x: LOGICAL_WIDTH / 2 - 190, y: 396, width: 174, height: 46 },
+      retryHovered: false,
+      failMenuRect: { x: LOGICAL_WIDTH / 2 + 16, y: 396, width: 174, height: 46 },
+      failMenuHovered: false
     };
   }
 
@@ -46,8 +52,10 @@
     state.tempo = GM.Tempo.create(level);
     state.platforms = GM.Platforms.create(level);
     state.conveyors = GM.Conveyors.create(level);
+    state.cannons = GM.Cannons.create(level);
     state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
+    state.levelFailed = false;
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
       state.platforms,
       state.player,
@@ -62,6 +70,33 @@
       state.progression.unlockedIds.add(activeLevel.id + 1);
     }
     GM.Levels.saveProgression(state.progression);
+  }
+
+  function updateFailureOverlay(state, input, activeLevel) {
+    const pointer = input.getPointer();
+    state.retryHovered =
+      pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.retryRect);
+    state.failMenuHovered =
+      pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.failMenuRect);
+
+    if (
+      input.wasKeyPressed("KeyR") ||
+      input.wasKeyPressed("Enter") ||
+      (state.retryHovered && pointer.justPressed)
+    ) {
+      state.audio.playClick();
+      startLevel(state, activeLevel.id);
+      return;
+    }
+
+    if (
+      input.wasKeyPressed("Escape") ||
+      (state.failMenuHovered && pointer.justPressed)
+    ) {
+      state.audio.playClick();
+      state.screen = "menu";
+      state.menu.subScreen = "main";
+    }
   }
 
   function update(state, input, dt) {
@@ -83,7 +118,12 @@
       return;
     }
 
-    // 1. Update rigging ballast weights, tempo clocks, moving platforms & conveyors
+    if (state.levelFailed) {
+      updateFailureOverlay(state, input, activeLevel);
+      return;
+    }
+
+    // 1. Update rigging ballast weights, tempo clocks, platforms, conveyors & cannons
     const riggingResult = GM.Rigging.update(
       state.rigging,
       input,
@@ -100,6 +140,7 @@
     });
     GM.Platforms.update(state.platforms, state.tempo, dt);
     GM.Conveyors.update(state.conveyors, input, dt, state.audio);
+    GM.Cannons.update(state.cannons, dt, state.audio);
 
     // 2. Update player physics, conveyor belt push & platform collisions
     const activeMovingPlatforms = GM.Platforms.getActivePlatforms(state.platforms);
@@ -109,7 +150,18 @@
     );
     GM.Player.update(state.player, input, dt, activeMovingPlatforms, conveyorVx);
 
-    // 3. Evaluate whether the player can safely cross moving platforms
+    // 3. Check fair cannon collision & apply obstacle damage / failure
+    const hitCannon = GM.Cannons.checkPlayerCollision(state.cannons, state.player);
+    if (hitCannon) {
+      const cannonCenterX = hitCannon.x + hitCannon.width / 2;
+      const damaged = GM.Player.applyDamage(state.player, cannonCenterX, 1, state.audio);
+      if (damaged && state.player.hp <= 0) {
+        state.levelFailed = true;
+        return;
+      }
+    }
+
+    // 4. Evaluate whether the player can safely cross moving platforms
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
       state.platforms,
       state.player,
@@ -120,6 +172,12 @@
       state.audio.playClick();
       state.screen = "menu";
       state.menu.subScreen = "main";
+      return;
+    }
+
+    if (input.wasKeyPressed("KeyR")) {
+      state.audio.playClick();
+      startLevel(state, activeLevel.id);
       return;
     }
 
@@ -158,6 +216,96 @@
     }
   }
 
+  function renderSuitIntegrity(ctx, player, startX, centerY) {
+    GM.Renderer.drawText(ctx, "SUIT:", startX, centerY + 4, {
+      font: "700 11px system-ui, sans-serif",
+      color: "#98c4cc"
+    });
+
+    for (let i = 0; i < player.maxHp; i += 1) {
+      const intact = i < player.hp;
+      const hx = startX + 46 + i * 20;
+      ctx.save();
+      ctx.fillStyle = intact ? "#fb7185" : "rgba(148, 163, 184, 0.25)";
+      ctx.strokeStyle = intact ? "#fecdd3" : "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(hx - 3.2, centerY - 2, 3.6, 0, Math.PI * 2);
+      ctx.arc(hx + 3.2, centerY - 2, 3.6, 0, Math.PI * 2);
+      ctx.lineTo(hx, centerY + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function renderFailureOverlay(ctx, state, activeLevel) {
+    ctx.save();
+    ctx.fillStyle = "rgba(3, 12, 20, 0.72)";
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    GM.Renderer.drawRoundedRect(ctx, LOGICAL_WIDTH / 2 - 260, 226, 520, 248, 14, {
+      fill: "rgba(12, 24, 36, 0.94)",
+      stroke: "#fb7185",
+      lineWidth: 2
+    });
+
+    GM.Renderer.drawText(ctx, "SUIT BREACHED!", LOGICAL_WIDTH / 2, 282, {
+      font: "800 32px system-ui, sans-serif",
+      color: "#fda4af",
+      align: "center"
+    });
+    GM.Renderer.drawText(
+      ctx,
+      `${activeLevel.code}: ${activeLevel.name} — Struck by moving cannon ballast`,
+      LOGICAL_WIDTH / 2,
+      320,
+      {
+        font: "500 15px system-ui, sans-serif",
+        color: "#e2e8f0",
+        align: "center"
+      }
+    );
+    GM.Renderer.drawText(
+      ctx,
+      "Watch for the red breech flash and dashed rail warning before cannons roll.",
+      LOGICAL_WIDTH / 2,
+      354,
+      {
+        font: "400 13.5px system-ui, sans-serif",
+        color: "#94a3b8",
+        align: "center"
+      }
+    );
+
+    const rBtn = state.retryRect;
+    GM.Renderer.drawRoundedRect(ctx, rBtn.x, rBtn.y, rBtn.width, rBtn.height, 8, {
+      fill: state.retryHovered ? "rgba(45, 212, 191, 0.92)" : "rgba(20, 128, 118, 0.88)",
+      stroke: "#99f6e4",
+      lineWidth: 1.8
+    });
+    GM.Renderer.drawText(ctx, "Retry (R)", rBtn.x + rBtn.width / 2, rBtn.y + 29, {
+      font: "700 16px system-ui, sans-serif",
+      color: "#041a29",
+      align: "center"
+    });
+
+    const mBtn = state.failMenuRect;
+    GM.Renderer.drawRoundedRect(ctx, mBtn.x, mBtn.y, mBtn.width, mBtn.height, 8, {
+      fill: state.failMenuHovered ? "rgba(38, 66, 84, 0.94)" : "rgba(18, 40, 56, 0.9)",
+      stroke: "rgba(165, 243, 252, 0.4)",
+      lineWidth: 1.5
+    });
+    GM.Renderer.drawText(ctx, "Main Menu (Esc)", mBtn.x + mBtn.width / 2, mBtn.y + 29, {
+      font: "600 15px system-ui, sans-serif",
+      color: "#eef9fa",
+      align: "center"
+    });
+
+    ctx.restore();
+  }
+
   function renderLevelHud(ctx, state, activeLevel) {
     GM.Renderer.drawRoundedRect(ctx, 18, 12, LOGICAL_WIDTH - 36, 34, 6, {
       fill: "rgba(4, 18, 28, 0.82)",
@@ -180,6 +328,8 @@
         color: "#e6f7f8"
       }
     );
+
+    renderSuitIntegrity(ctx, state.player, 820, 29);
 
     // Crossing safety indicator pill (compact bottom deck apron banner)
     const safety = state.crossingSafety;
@@ -272,10 +422,24 @@
       GM.Tempo.renderChronometer(ctx, state.tempo, activeLevel);
       GM.Platforms.render(ctx, state.platforms, state.tempo, activeLevel);
       GM.Conveyors.render(ctx, state.conveyors, activeLevel);
+      GM.Cannons.render(ctx, state.cannons);
       GM.Rigging.render(ctx, state.rigging, activeLevel, state.tempo);
       GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);
       GM.Tempo.renderHud(ctx, state.tempo, activeLevel);
+
+      // Brief screen edge red tint when hurt
+      if (state.player.hurtFlashTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.32, state.player.hurtFlashTimer);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        ctx.restore();
+      }
+
+      if (state.levelFailed) {
+        renderFailureOverlay(ctx, state, activeLevel);
+      }
     }
   }
 

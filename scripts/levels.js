@@ -53,6 +53,18 @@
           cadenceBeats: 2,
           phaseOffset: 0
         }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 740,
+          endX: 950,
+          y: 604,
+          idleDuration: 2.2,
+          warningDuration: 1.3,
+          moveDuration: 1.9,
+          initialDelay: 1.0
+        }
       ]
     },
     {
@@ -99,6 +111,18 @@
           speedMultiplier: 1.0,
           cadenceBeats: 2,
           phaseOffset: 0
+        }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 690,
+          endX: 952,
+          y: 604,
+          idleDuration: 1.8,
+          warningDuration: 1.15,
+          moveDuration: 1.65,
+          initialDelay: 0.7
         }
       ]
     },
@@ -164,6 +188,28 @@
       conveyors: [
         { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 75 },
         { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 75 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 356,
+          endX: 540,
+          y: 604,
+          idleDuration: 1.6,
+          warningDuration: 1.1,
+          moveDuration: 1.5,
+          initialDelay: 0.6
+        },
+        {
+          id: "can-2",
+          startX: 948,
+          endX: 720,
+          y: 604,
+          idleDuration: 1.6,
+          warningDuration: 1.1,
+          moveDuration: 1.5,
+          initialDelay: 2.0
+        }
       ]
     },
     {
@@ -228,6 +274,28 @@
       conveyors: [
         { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 85 },
         { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 85 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 350,
+          endX: 575,
+          y: 604,
+          idleDuration: 1.4,
+          warningDuration: 1.0,
+          moveDuration: 1.35,
+          initialDelay: 0.4
+        },
+        {
+          id: "can-2",
+          startX: 952,
+          endX: 700,
+          y: 604,
+          idleDuration: 1.4,
+          warningDuration: 1.0,
+          moveDuration: 1.35,
+          initialDelay: 1.7
+        }
       ]
     },
     {
@@ -305,6 +373,28 @@
       conveyors: [
         { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: -1, speed: 92 },
         { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: 1, speed: 92 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 348,
+          endX: 605,
+          y: 604,
+          idleDuration: 1.25,
+          warningDuration: 0.95,
+          moveDuration: 1.25,
+          initialDelay: 0.5
+        },
+        {
+          id: "can-2",
+          startX: 954,
+          endX: 685,
+          y: 604,
+          idleDuration: 1.25,
+          warningDuration: 0.95,
+          moveDuration: 1.25,
+          initialDelay: 1.85
+        }
       ]
     },
     {
@@ -383,6 +473,38 @@
         { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: 1, speed: 98 },
         { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: -1, speed: 98 },
         { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: 1, speed: 98 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 346,
+          endX: 590,
+          y: 604,
+          idleDuration: 1.15,
+          warningDuration: 0.9,
+          moveDuration: 1.2,
+          initialDelay: 0.4
+        },
+        {
+          id: "can-2",
+          startX: 954,
+          endX: 690,
+          y: 604,
+          idleDuration: 1.15,
+          warningDuration: 0.9,
+          moveDuration: 1.2,
+          initialDelay: 1.5
+        },
+        {
+          id: "can-3",
+          startX: 912,
+          endX: 1068,
+          y: 468,
+          idleDuration: 1.4,
+          warningDuration: 0.95,
+          moveDuration: 1.25,
+          initialDelay: 0.9
+        }
       ]
     },
     {
@@ -474,6 +596,38 @@
         { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: -1, speed: 108 },
         { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: 1, speed: 108 },
         { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: -1, speed: 108 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 346,
+          endX: 615,
+          y: 604,
+          idleDuration: 1.0,
+          warningDuration: 0.85,
+          moveDuration: 1.05,
+          initialDelay: 0.3
+        },
+        {
+          id: "can-2",
+          startX: 954,
+          endX: 665,
+          y: 604,
+          idleDuration: 1.0,
+          warningDuration: 0.85,
+          moveDuration: 1.05,
+          initialDelay: 1.35
+        },
+        {
+          id: "can-3",
+          startX: 158,
+          endX: 316,
+          y: 468,
+          idleDuration: 1.2,
+          warningDuration: 0.85,
+          moveDuration: 1.1,
+          initialDelay: 0.8
+        }
       ]
     },
     {
@@ -567,6 +721,48 @@
         { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: 1, speed: 118 },
         { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: -1, speed: 104 },
         { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: 1, speed: 104 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 346,
+          endX: 625,
+          y: 604,
+          idleDuration: 0.85,
+          warningDuration: 0.8,
+          moveDuration: 0.95,
+          initialDelay: 0.25
+        },
+        {
+          id: "can-2",
+          startX: 954,
+          endX: 655,
+          y: 604,
+          idleDuration: 0.85,
+          warningDuration: 0.8,
+          moveDuration: 0.95,
+          initialDelay: 1.2
+        },
+        {
+          id: "can-3",
+          startX: 158,
+          endX: 316,
+          y: 468,
+          idleDuration: 1.05,
+          warningDuration: 0.8,
+          moveDuration: 1.0,
+          initialDelay: 0.65
+        },
+        {
+          id: "can-4",
+          startX: 1068,
+          endX: 912,
+          y: 468,
+          idleDuration: 1.05,
+          warningDuration: 0.8,
+          moveDuration: 1.0,
+          initialDelay: 1.55
+        }
       ]
     },
     {
@@ -660,6 +856,48 @@
         { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: -1, speed: 128 },
         { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: 1, speed: 115 },
         { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: -1, speed: 115 }
+      ],
+      cannons: [
+        {
+          id: "can-1",
+          startX: 346,
+          endX: 640,
+          y: 604,
+          idleDuration: 0.75,
+          warningDuration: 0.75,
+          moveDuration: 0.85,
+          initialDelay: 0.2
+        },
+        {
+          id: "can-2",
+          startX: 954,
+          endX: 645,
+          y: 604,
+          idleDuration: 0.75,
+          warningDuration: 0.75,
+          moveDuration: 0.85,
+          initialDelay: 1.05
+        },
+        {
+          id: "can-3",
+          startX: 158,
+          endX: 316,
+          y: 468,
+          idleDuration: 0.9,
+          warningDuration: 0.75,
+          moveDuration: 0.9,
+          initialDelay: 0.55
+        },
+        {
+          id: "can-4",
+          startX: 1068,
+          endX: 912,
+          y: 468,
+          idleDuration: 0.9,
+          warningDuration: 0.75,
+          moveDuration: 0.9,
+          initialDelay: 1.35
+        }
       ]
     }
   ]);

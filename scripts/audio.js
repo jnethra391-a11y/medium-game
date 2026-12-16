@@ -118,6 +118,17 @@
       playConveyorReverse: () => {
         playTone(280, 0.18, "sawtooth", 0.07, 140);
         playTone(520, 0.16, "triangle", 0.06, 310);
+      },
+      playCannonWarn: () => {
+        playTone(680, 0.09, "square", 0.04, 520);
+      },
+      playDamage: () => {
+        playTone(165, 0.22, "sawtooth", 0.1, 72);
+        playTone(110, 0.24, "triangle", 0.09, 55);
+      },
+      playFail: () => {
+        playTone(220, 0.2, "sawtooth", 0.08, 160);
+        playTone(155, 0.35, "sawtooth", 0.08, 88);
       }
     };
   }

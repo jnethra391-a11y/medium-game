@@ -33,8 +33,40 @@
       animState: "idle", // "idle" | "walk" | "air"
       animTime: 0,
       walkCycle: 0,
+      hp: 3,
+      maxHp: 3,
+      invulnTimer: 0,
+      hurtFlashTimer: 0,
       exhaustBubbles: []
     };
+  }
+
+  function applyDamage(player, sourceCenterX, amount, audio) {
+    if (!player || player.invulnTimer > 0 || player.hp <= 0) {
+      return false;
+    }
+
+    const dmg = amount || 1;
+    player.hp = Math.max(0, player.hp - dmg);
+    player.invulnTimer = 1.6;
+    player.hurtFlashTimer = 0.28;
+
+    // Fair knockback away from obstacle impact
+    const playerCenterX = player.x + player.width / 2;
+    const pushDir = playerCenterX >= sourceCenterX ? 1 : -1;
+    player.vx = pushDir * 210;
+    player.vy = -250;
+    player.grounded = false;
+    player.ridingPlatformId = null;
+
+    if (audio) {
+      if (player.hp <= 0) {
+        audio.playFail();
+      } else {
+        audio.playDamage();
+      }
+    }
+    return true;
   }
 
   function updateExhaustBubbles(player, dt) {
@@ -65,6 +97,12 @@
     player.animTime += dt;
     if (player.dropThroughTimer > 0) {
       player.dropThroughTimer = Math.max(0, player.dropThroughTimer - dt);
+    }
+    if (player.invulnTimer > 0) {
+      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    }
+    if (player.hurtFlashTimer > 0) {
+      player.hurtFlashTimer = Math.max(0, player.hurtFlashTimer - dt);
     }
 
     const activeMoving = Array.isArray(movingPlatforms) ? movingPlatforms : [];
@@ -257,6 +295,11 @@
       ctx.fill();
     }
 
+    // Invulnerability blink & damage tint after cannon hit
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
     const idleBob =
       player.animState === "idle" ? Math.sin(player.animTime * 3.1) * 2.2 : 0;
     const walkBob =
@@ -399,6 +442,7 @@
     create: createPlayer,
     update: updatePlayer,
     render: renderPlayer,
+    applyDamage: applyDamage,
     getPlayableBounds: () => PLAYABLE_BOUNDS
   };
 })(window);
