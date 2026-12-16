@@ -19,6 +19,17 @@
       measures: 16,
       unlockedByDefault: true,
       palette: { sky: "#0e2439", sea: "#143854", accent: "#d4a656" },
+      environment: {
+        waterTop: "#0a3347",
+        waterMid: "#0b465c",
+        waterDeep: "#041a29",
+        rayColor: "rgba(116, 232, 224, 0.13)",
+        causticAlpha: 0.14,
+        fogAlpha: 0.08,
+        particleColor: "rgba(165, 243, 252, 0.65)",
+        biolumColor: "#5eead4",
+        currentSpeed: 1.0
+      },
       mechanics: ["basic-pulse"]
     },
     {
@@ -32,6 +43,17 @@
       measures: 16,
       unlockedByDefault: false,
       palette: { sky: "#102840", sea: "#174263", accent: "#e0b35e" },
+      environment: {
+        waterTop: "#0b394f",
+        waterMid: "#0d4f66",
+        waterDeep: "#051e2e",
+        rayColor: "rgba(104, 226, 232, 0.14)",
+        causticAlpha: 0.16,
+        fogAlpha: 0.1,
+        particleColor: "rgba(153, 246, 228, 0.65)",
+        biolumColor: "#2dd4bf",
+        currentSpeed: 1.15
+      },
       mechanics: ["basic-pulse", "syncopated-buoys"]
     },
     {
@@ -45,6 +67,17 @@
       measures: 20,
       unlockedByDefault: false,
       palette: { sky: "#132c47", sea: "#1a4a6e", accent: "#5bc0be" },
+      environment: {
+        waterTop: "#093c4d",
+        waterMid: "#0e5566",
+        waterDeep: "#04202b",
+        rayColor: "rgba(94, 234, 212, 0.15)",
+        causticAlpha: 0.17,
+        fogAlpha: 0.11,
+        particleColor: "rgba(167, 243, 208, 0.65)",
+        biolumColor: "#38bdf8",
+        currentSpeed: 1.25
+      },
       mechanics: ["triple-meter", "wind-gusts"]
     },
     {
@@ -58,6 +91,17 @@
       measures: 20,
       unlockedByDefault: false,
       palette: { sky: "#1b2838", sea: "#233c4d", accent: "#f0c987" },
+      environment: {
+        waterTop: "#0c2d3d",
+        waterMid: "#123f4f",
+        waterDeep: "#051721",
+        rayColor: "rgba(125, 211, 202, 0.10)",
+        causticAlpha: 0.1,
+        fogAlpha: 0.24,
+        particleColor: "rgba(204, 251, 241, 0.55)",
+        biolumColor: "#f0c987",
+        currentSpeed: 0.9
+      },
       mechanics: ["audio-cues", "visibility-fog"]
     },
     {
@@ -71,6 +115,17 @@
       measures: 24,
       unlockedByDefault: false,
       palette: { sky: "#1f2238", sea: "#2a3554", accent: "#e07a5f" },
+      environment: {
+        waterTop: "#0a2c44",
+        waterMid: "#0e3e59",
+        waterDeep: "#041524",
+        rayColor: "rgba(92, 214, 214, 0.12)",
+        causticAlpha: 0.13,
+        fogAlpha: 0.14,
+        particleColor: "rgba(147, 233, 245, 0.6)",
+        biolumColor: "#f59e0b",
+        currentSpeed: 1.35
+      },
       mechanics: ["broadside-volleys", "lane-shifts"]
     },
     {
@@ -84,6 +139,17 @@
       measures: 24,
       unlockedByDefault: false,
       palette: { sky: "#181f36", sea: "#1e3a52", accent: "#9b72cf" },
+      environment: {
+        waterTop: "#082942",
+        waterMid: "#0e3c57",
+        waterDeep: "#031321",
+        rayColor: "rgba(79, 209, 197, 0.13)",
+        causticAlpha: 0.15,
+        fogAlpha: 0.15,
+        particleColor: "rgba(129, 230, 217, 0.7)",
+        biolumColor: "#67e8f9",
+        currentSpeed: 1.5
+      },
       mechanics: ["odd-meter", "whirlpool-drift"]
     },
     {
@@ -97,6 +163,17 @@
       measures: 28,
       unlockedByDefault: false,
       palette: { sky: "#121726", sea: "#1b2b40", accent: "#7bdff2" },
+      environment: {
+        waterTop: "#072238",
+        waterMid: "#0a334d",
+        waterDeep: "#020e1a",
+        rayColor: "rgba(125, 223, 242, 0.14)",
+        causticAlpha: 0.14,
+        fogAlpha: 0.18,
+        particleColor: "rgba(165, 243, 252, 0.75)",
+        biolumColor: "#7bdff2",
+        currentSpeed: 1.65
+      },
       mechanics: ["tempo-surges", "storm-gusts"]
     },
     {
@@ -110,6 +187,17 @@
       measures: 32,
       unlockedByDefault: false,
       palette: { sky: "#1a1426", sea: "#261d3a", accent: "#f28482" },
+      environment: {
+        waterTop: "#061e33",
+        waterMid: "#092d45",
+        waterDeep: "#020a14",
+        rayColor: "rgba(72, 199, 194, 0.11)",
+        causticAlpha: 0.12,
+        fogAlpha: 0.2,
+        particleColor: "rgba(110, 231, 224, 0.7)",
+        biolumColor: "#5eead4",
+        currentSpeed: 1.8
+      },
       mechanics: ["compound-meter", "maelstrom-pull"]
     },
     {
@@ -123,6 +211,17 @@
       measures: 36,
       unlockedByDefault: false,
       palette: { sky: "#1c1018", sea: "#2b1929", accent: "#f6bd60" },
+      environment: {
+        waterTop: "#05192b",
+        waterMid: "#082940",
+        waterDeep: "#020812",
+        rayColor: "rgba(86, 212, 200, 0.15)",
+        causticAlpha: 0.16,
+        fogAlpha: 0.19,
+        particleColor: "rgba(153, 246, 228, 0.78)",
+        biolumColor: "#f6bd60",
+        currentSpeed: 2.0
+      },
       mechanics: ["polyrhythm", "tempo-modulation", "storm-boss"]
     }
   ]);
