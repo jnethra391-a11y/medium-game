@@ -198,13 +198,14 @@
     {
       id: 3,
       code: "LVL-03",
-      name: "Tradewind Strait",
-      subtitle: "Crosswinds in Triple Meter",
+      name: "Reversing Currents",
+      subtitle: "Adapt Ballast & Cross as Belts Reverse",
       bpm: 96,
       timeSignature: { beatsPerBar: 3, beatUnit: 4 },
       difficulty: 3,
       measures: 20,
       unlockedByDefault: false,
+      conveyorGuide: true,
       palette: { sky: "#132c47", sea: "#1a4a6e", accent: "#5bc0be" },
       environment: {
         waterTop: "#093c4d",
@@ -217,14 +218,19 @@
         biolumColor: "#38bdf8",
         currentSpeed: 1.25
       },
-      mechanics: ["triple-meter", "wind-gusts"],
+      mechanics: ["triple-meter", "conveyor-reversal"],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
         targetBpm: 96,
+        reversalCadences: [96, 114],
         minBpm: 66,
-        maxBpm: 126,
-        bpmTolerance: 3.0,
-        syncHoldSeconds: 4.0,
-        initialWeights: [0.2, 0.7]
+        maxBpm: 132,
+        bpmTolerance: 2.8,
+        syncHoldSeconds: 3.5,
+        initialWeights: [0.2, 0.65]
       },
       movingPlatforms: [
         {
@@ -236,7 +242,7 @@
           endY: 320,
           width: 112,
           height: 20,
-          speedMultiplier: 1.0,
+          speedMultiplier: 1.1,
           cadenceBeats: 2,
           phaseOffset: 0
         },
@@ -249,14 +255,14 @@
           endY: 452,
           width: 124,
           height: 20,
-          speedMultiplier: 1.25,
+          speedMultiplier: 1.35,
           cadenceBeats: 2,
           phaseOffset: Math.PI
         }
       ],
       conveyors: [
-        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 75 },
-        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 75 }
+        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 82 },
+        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 82 }
       ],
       cannons: [
         {
@@ -264,9 +270,9 @@
           startX: 356,
           endX: 540,
           y: 604,
-          idleDuration: 1.6,
-          warningDuration: 1.1,
-          moveDuration: 1.5,
+          idleDuration: 1.5,
+          warningDuration: 1.0,
+          moveDuration: 1.4,
           initialDelay: 0.6
         },
         {
@@ -274,22 +280,29 @@
           startX: 948,
           endX: 720,
           y: 604,
-          idleDuration: 1.6,
-          warningDuration: 1.1,
-          moveDuration: 1.5,
+          idleDuration: 1.5,
+          warningDuration: 1.0,
+          moveDuration: 1.4,
           initialDelay: 2.0
         }
       ],
       resources: {
         maxCapacity: 90,
-        activationCost: 20,
+        activationCost: 18,
         regenRate: 9.5,
         regenDelay: 0.75,
         lowThresholdRatio: 0.3
       },
-      timeLimitSeconds: 130,
+      timeLimitSeconds: 120,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Sync 3/4 Cadence & Time Conveyors",
+        title: "Adapt to Reversals, Sync & Ring Bell",
         targetSyncPercent: 100
       }
     },

@@ -232,7 +232,10 @@
     if (riggingResult && riggingResult.mechanismActivated) {
       state.mechanismActivations += 1;
       state.score += 25;
-      GM.Conveyors.activate(state.conveyors, state.audio);
+      const reversedByRigging = GM.Conveyors.activate(state.conveyors, state.audio);
+      if (reversedByRigging && !state.levelWon) {
+        GM.Tempo.onConveyorReversed(state.tempo);
+      }
     }
 
     GM.Tempo.update(state.tempo, state.rigging, dt, state.audio, () => {
@@ -251,6 +254,9 @@
     if (conveyorResult && conveyorResult.activated) {
       state.mechanismActivations += 1;
       state.score += 20;
+      if (conveyorResult.reversed && !state.levelWon) {
+        GM.Tempo.onConveyorReversed(state.tempo);
+      }
     }
 
     GM.Cannons.update(state.cannons, dt, state.audio);

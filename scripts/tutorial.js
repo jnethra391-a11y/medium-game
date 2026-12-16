@@ -202,10 +202,84 @@
     ctx.restore();
   }
 
+  function renderConveyorGuide(ctx, state, activeLevel) {
+    if (!activeLevel || !activeLevel.conveyorGuide) return;
+    const conv = state.conveyors;
+    const tempo = state.tempo;
+    if (!conv || !conv.enabled) return;
+
+    const panelX = 112;
+    const panelY = 258;
+    const panelW = 248;
+    const panelH = 110;
+    const warn = conv.warningActive;
+    const shifted = tempo && tempo.shiftBannerTimer > 0;
+
+    ctx.save();
+    GM.Renderer.drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 8, {
+      fill: warn
+        ? "rgba(74, 28, 10, 0.88)"
+        : shifted
+          ? "rgba(10, 52, 58, 0.9)"
+          : "rgba(4, 20, 32, 0.86)",
+      stroke: warn ? "#fbbf24" : shifted ? "#5eead4" : "rgba(91, 192, 190, 0.55)",
+      lineWidth: warn || shifted ? 1.8 : 1.3
+    });
+
+    GM.Renderer.drawText(ctx, "REVERSING CURRENTS", panelX + 12, panelY + 20, {
+      font: "800 11px system-ui, sans-serif",
+      color: warn ? "#fef08a" : shifted ? "#99f6e4" : "#5bc0be"
+    });
+    GM.Renderer.drawText(
+      ctx,
+      "Every 3rd activation reverses belts",
+      panelX + 12,
+      panelY + 38,
+      {
+        font: "600 10.5px system-ui, sans-serif",
+        color: "#e2f6f8"
+      }
+    );
+    GM.Renderer.drawText(
+      ctx,
+      "& shifts target BPM — adapt weights!",
+      panelX + 12,
+      panelY + 52,
+      {
+        font: "600 10.5px system-ui, sans-serif",
+        color: "#b8dde3"
+      }
+    );
+
+    const statusLine = warn
+      ? `WARN (${conv.activationCount}/3): Reverses NEXT!`
+      : shifted
+        ? `REVERSED! New Target: ${tempo.targetBpm} BPM`
+        : `Cycle ${conv.activationCount}/3  •  Target: ${tempo.targetBpm} BPM`;
+
+    GM.Renderer.drawRoundedRect(ctx, panelX + 10, panelY + 68, panelW - 20, 28, 5, {
+      fill: "rgba(2, 12, 20, 0.85)",
+      stroke: warn ? "#fbbf24" : shifted ? "#5eead4" : "rgba(165, 243, 252, 0.22)",
+      lineWidth: 1
+    });
+    GM.Renderer.drawText(ctx, statusLine, panelX + panelW / 2, panelY + 86, {
+      font: "700 10.5px system-ui, sans-serif",
+      color: warn ? "#fde047" : shifted ? "#5eead4" : "#d9eef2",
+      align: "center"
+    });
+
+    ctx.restore();
+  }
+
+  function renderLevelGuide(ctx, state, activeLevel) {
+    renderTutorialOverlay(ctx, state, activeLevel);
+    renderConveyorGuide(ctx, state, activeLevel);
+  }
+
   GM.Tutorial = {
     createGoal: createGoalState,
     checkGoalReached: checkGoalReached,
     renderGoalBeacon: renderGoalBeacon,
-    renderTutorialOverlay: renderTutorialOverlay
+    renderTutorialOverlay: renderLevelGuide
   };
 })(window);

@@ -79,7 +79,7 @@
   }
 
   function updateConveyors(system, input, dt, audio, resources) {
-    if (!system || !system.enabled) return { activated: false };
+    if (!system || !system.enabled) return { activated: false, reversed: false };
 
     system.elapsed += dt;
 
@@ -97,13 +97,14 @@
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, system.leverRect);
 
     let activated = false;
+    let reversed = false;
     if (
       input.wasKeyPressed("Space") ||
       input.wasKeyPressed("KeyF") ||
       (system.leverHovered && pointer.justPressed)
     ) {
       if (!resources || GM.Resources.tryConsume(resources, undefined, audio)) {
-        activateMechanism(system, audio);
+        reversed = activateMechanism(system, audio);
         activated = true;
       }
     }
@@ -121,7 +122,7 @@
         ((conv.direction * conv.speed * spinBoost) / Math.max(6, conv.height * 0.5)) * dt;
     }
 
-    return { activated: activated };
+    return { activated: activated, reversed: reversed };
   }
 
   /**
@@ -339,7 +340,7 @@
     }
 
     // Conveyor Activation Counter & Reversal Warning Banner (below deck belts)
-    const hudW = 470;
+    const hudW = 540;
     const hudX = (1280 - hudW) / 2;
     const hudY = 624;
 
@@ -351,28 +352,28 @@
       });
       GM.Renderer.drawText(
         ctx,
-        `WARNING: CONVEYORS REVERSE NEXT ACTIVATION (${system.activationCount}/${ACTIVATIONS_PER_REVERSAL})!`,
+        `WARNING (2/3): Next activation reverses adjacent conveyors & shifts current!`,
         1280 / 2,
         hudY + 19,
         {
-          font: "800 12px system-ui, sans-serif",
+          font: "800 11.5px system-ui, sans-serif",
           color: "#fef08a",
           align: "center"
         }
       );
     } else if (system.reversalAnim > 0.05) {
       GM.Renderer.drawRoundedRect(ctx, hudX, hudY, hudW, 30, 6, {
-        fill: "rgba(12, 66, 74, 0.9)",
+        fill: "rgba(12, 66, 74, 0.92)",
         stroke: "#5eead4",
         lineWidth: 2
       });
       GM.Renderer.drawText(
         ctx,
-        `CONVEYORS REVERSED! Cycle Reset (${system.activationCount}/${ACTIVATIONS_PER_REVERSAL})`,
+        `3RD ACTIVATION! Adjacent Belts Reversed & Counter Reset (0/${ACTIVATIONS_PER_REVERSAL})`,
         1280 / 2,
         hudY + 19,
         {
-          font: "800 12px system-ui, sans-serif",
+          font: "800 11.5px system-ui, sans-serif",
           color: "#ccfbf1",
           align: "center"
         }
@@ -385,11 +386,11 @@
       });
       GM.Renderer.drawText(
         ctx,
-        `Conveyor Activations: ${system.activationCount}/${ACTIVATIONS_PER_REVERSAL}  •  Press Space / F or Drag Weights`,
+        `Reversal Cycle: ${system.activationCount}/${ACTIVATIONS_PER_REVERSAL}  •  Every 3rd activation (Weight or F/Space) reverses belts`,
         1280 / 2 - 28,
         hudY + 18,
         {
-          font: "600 11.5px system-ui, sans-serif",
+          font: "600 11px system-ui, sans-serif",
           color: "#cfeff2",
           align: "center"
         }
@@ -399,7 +400,7 @@
         const filled = p < system.activationCount;
         ctx.fillStyle = filled ? accent : "rgba(152, 196, 204, 0.26)";
         ctx.beginPath();
-        ctx.arc(hudX + hudW - 58 + p * 16, hudY + 14, 4.5, 0, Math.PI * 2);
+        ctx.arc(hudX + hudW - 46 + p * 15, hudY + 14, 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }

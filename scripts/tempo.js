@@ -9,6 +9,9 @@
     return {
       mode: custom.mode || "combined",
       lanes: Array.isArray(custom.lanes) ? custom.lanes : null,
+      reversalCadences: Array.isArray(custom.reversalCadences)
+        ? custom.reversalCadences
+        : null,
       targetBpm: custom.targetBpm || baseBpm,
       minBpm: custom.minBpm || Math.max(40, baseBpm - 24),
       maxBpm: custom.maxBpm || baseBpm + 24,
@@ -57,6 +60,8 @@
       mode: cfg.mode,
       config: cfg,
       lanes: lanes,
+      reversalStage: 0,
+      shiftBannerTimer: 0,
       pendulumBpm: cfg.targetBpm,
       targetBpm: cfg.targetBpm,
       bpmDiff: 0,
@@ -146,8 +151,34 @@
     }
   }
 
+  /**
+   * Shifts the target cadence when conveyors reverse on every 3rd activation,
+   * requiring the player to re-adapt ballast weight positions.
+   */
+  function onConveyorReversed(tempo) {
+    if (!tempo || !tempo.config || !tempo.config.reversalCadences) return false;
+    const list = tempo.config.reversalCadences;
+    if (list.length < 2) return false;
+
+    tempo.reversalStage = (tempo.reversalStage + 1) % list.length;
+    const nextBpm = list[tempo.reversalStage];
+    tempo.config.targetBpm = nextBpm;
+    tempo.targetBpm = nextBpm;
+    tempo.shiftBannerTimer = 3.6;
+
+    // Require re-synchronizing under the reversed current if not yet won
+    tempo.syncLocked = false;
+    tempo.syncTimer = 0;
+    tempo.syncProgress = 0;
+    tempo.isSynchronized = false;
+    return true;
+  }
+
   function updateTempoSystem(tempo, rigging, dt, audio, onSyncLocked) {
     const cfg = tempo.config;
+    if (tempo.shiftBannerTimer > 0) {
+      tempo.shiftBannerTimer = Math.max(0, tempo.shiftBannerTimer - dt);
+    }
 
     if (tempo.mode === "split" && tempo.lanes && tempo.lanes.length > 0) {
       let allSynced = true;
@@ -527,6 +558,7 @@
   GM.Tempo = {
     create: createTempoSystem,
     update: updateTempoSystem,
+    onConveyorReversed: onConveyorReversed,
     renderPlatformCadence: renderPlatformCadence,
     renderChronometer: renderChronometer,
     renderHud: renderTempoHud,
