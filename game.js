@@ -37,6 +37,7 @@
       levelFailed: false,
       failureReason: "",
       crossingSafety: { safe: false, reason: "", safeCount: 0, totalCount: 0 },
+      completionPopup: GM.CompletionPopup.create(),
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       backToMenuRect: { x: LOGICAL_WIDTH - 142, y: 12, width: 112, height: 28 },
       backToMenuHovered: false,
@@ -45,13 +46,7 @@
       retryRect: { x: LOGICAL_WIDTH / 2 - 190, y: 396, width: 174, height: 46 },
       retryHovered: false,
       failMenuRect: { x: LOGICAL_WIDTH / 2 + 16, y: 396, width: 174, height: 46 },
-      failMenuHovered: false,
-      winNextRect: { x: LOGICAL_WIDTH / 2 - 220, y: 396, width: 140, height: 46 },
-      winNextHovered: false,
-      winReplayRect: { x: LOGICAL_WIDTH / 2 - 68, y: 396, width: 136, height: 46 },
-      winReplayHovered: false,
-      winMenuRect: { x: LOGICAL_WIDTH / 2 + 80, y: 396, width: 140, height: 46 },
-      winMenuHovered: false
+      failMenuHovered: false
     };
   }
 
@@ -82,6 +77,7 @@
     state.levelWon = false;
     state.levelFailed = false;
     state.failureReason = "";
+    GM.CompletionPopup.close(state.completionPopup);
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
       state.platforms,
       state.player,
@@ -91,7 +87,8 @@
   }
 
   function completeLevel(state, activeLevel) {
-    if (state.levelWon) return;
+    // Strictly never complete or open popup if level was failed or already won
+    if (state.levelWon || state.levelFailed) return;
     state.levelWon = true;
     state.objectiveProgress = 1;
     state.progression.completedIds.add(activeLevel.id);
@@ -100,11 +97,12 @@
     }
     const timeBonus = Math.round(state.remainingTime * 10);
     state.score += 500 + activeLevel.difficulty * 150 + timeBonus;
-    if (activeLevel.finalChallenge) {
+    if (activeLevel.finalChallenge || activeLevel.id === GM.Levels.TOTAL_COUNT) {
       state.score += 1000;
     }
     GM.Levels.saveProgression(state.progression);
-    if (activeLevel.finalChallenge) {
+    GM.CompletionPopup.open(state.completionPopup, activeLevel.id);
+    if (activeLevel.finalChallenge || activeLevel.id === GM.Levels.TOTAL_COUNT) {
       state.audio.playGrandFinale();
     } else {
       state.audio.playLevelWin();
@@ -112,53 +110,12 @@
   }
 
   function handleSyncLocked(state, activeLevel) {
-    // If level has a physical goal beacon (e.g. Level 1 Tutorial), player must also cross & reach it
+    // If level has a physical goal beacon, player must cross & reach it to complete
     if (state.goal) {
       state.score += 250;
       return;
     }
-    state.progression.completedIds.add(activeLevel.id);
-    if (activeLevel.id < GM.Levels.TOTAL_COUNT) {
-      state.progression.unlockedIds.add(activeLevel.id + 1);
-    }
-    const timeBonus = Math.round(state.remainingTime * 10);
-    state.score += 500 + activeLevel.difficulty * 150 + timeBonus;
-    GM.Levels.saveProgression(state.progression);
-  }
-
-  function updateWinOverlay(state, input, activeLevel) {
-    const pointer = input.getPointer();
-    const hasNext = activeLevel.id < GM.Levels.TOTAL_COUNT;
-
-    state.winNextHovered =
-      hasNext && pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.winNextRect);
-    state.winReplayHovered =
-      pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.winReplayRect);
-    state.winMenuHovered =
-      pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.winMenuRect);
-
-    if (
-      hasNext &&
-      (input.wasKeyPressed("KeyN") ||
-        input.wasKeyPressed("Enter") ||
-        (state.winNextHovered && pointer.justPressed))
-    ) {
-      state.audio.playClick();
-      startLevel(state, activeLevel.id + 1, true);
-      return;
-    }
-
-    if (input.wasKeyPressed("KeyR") || (state.winReplayHovered && pointer.justPressed)) {
-      state.audio.playClick();
-      startLevel(state, activeLevel.id, false);
-      return;
-    }
-
-    if (input.wasKeyPressed("Escape") || (state.winMenuHovered && pointer.justPressed)) {
-      state.audio.playClick();
-      state.screen = "menu";
-      state.menu.subScreen = "main";
-    }
+    completeLevel(state, activeLevel);
   }
 
   function updateFailureOverlay(state, input, activeLevel) {
@@ -207,12 +164,38 @@
       return;
     }
 
-    if (state.levelWon) {
-      updateWinOverlay(state, input, activeLevel);
+    if (state.levelWon && !state.levelFailed) {
+      GM.CompletionPopup.update(
+        state.completionPopup,
+        input,
+        dt,
+        state,
+        activeLevel,
+        {
+          onContinue: (nextLevelId) => {
+            state.audio.playClick();
+            const targetId = state.progression.unlockedIds.has(nextLevelId)
+              ? nextLevelId
+              : GM.Levels.getPlayTargetLevelId(state.progression);
+            startLevel(state, targetId, true);
+          },
+          onReplay: (levelId) => {
+            state.audio.playClick();
+            startLevel(state, levelId, false);
+          },
+          onMainMenu: () => {
+            state.audio.playClick();
+            GM.CompletionPopup.close(state.completionPopup);
+            state.screen = "menu";
+            state.menu.subScreen = "main";
+          }
+        }
+      );
       return;
     }
 
     if (state.levelFailed) {
+      GM.CompletionPopup.close(state.completionPopup);
       updateFailureOverlay(state, input, activeLevel);
       return;
     }
@@ -415,126 +398,6 @@
     }
   }
 
-  function renderWinOverlay(ctx, state, activeLevel) {
-    const hasNext = activeLevel.id < GM.Levels.TOTAL_COUNT;
-    const isFinal = Boolean(activeLevel.finalChallenge || !hasNext);
-
-    ctx.save();
-    ctx.fillStyle = "rgba(3, 14, 22, 0.76)";
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-    GM.Renderer.drawRoundedRect(ctx, LOGICAL_WIDTH / 2 - 285, 210, 570, 274, 16, {
-      fill: isFinal ? "rgba(24, 18, 32, 0.96)" : "rgba(8, 32, 44, 0.95)",
-      stroke: isFinal ? "#f6bd60" : "#5eead4",
-      lineWidth: isFinal ? 2.8 : 2.2
-    });
-
-    if (isFinal) {
-      // Golden Sovereign Master emblem above finale title
-      const pulse = 0.5 + 0.5 * Math.sin(state.elapsedTime * 4);
-      ctx.save();
-      ctx.shadowColor = "#f6bd60";
-      ctx.shadowBlur = 16 + pulse * 10;
-      ctx.fillStyle = "#f6bd60";
-      ctx.beginPath();
-      ctx.moveTo(LOGICAL_WIDTH / 2 - 24, 250);
-      ctx.lineTo(LOGICAL_WIDTH / 2 - 18, 228);
-      ctx.lineTo(LOGICAL_WIDTH / 2 - 8, 239);
-      ctx.lineTo(LOGICAL_WIDTH / 2, 222);
-      ctx.lineTo(LOGICAL_WIDTH / 2 + 8, 239);
-      ctx.lineTo(LOGICAL_WIDTH / 2 + 18, 228);
-      ctx.lineTo(LOGICAL_WIDTH / 2 + 24, 250);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    GM.Renderer.drawText(
-      ctx,
-      isFinal ? "GALLEON MASTER!" : "VOYAGE COMPLETE!",
-      LOGICAL_WIDTH / 2,
-      isFinal ? 292 : 278,
-      {
-        font: "800 34px system-ui, sans-serif",
-        color: isFinal ? "#f6bd60" : "#5eead4",
-        align: "center"
-      }
-    );
-    GM.Renderer.drawText(
-      ctx,
-      isFinal
-        ? "All 9 Depths Conquered — The Sunken Galleon Beats as One!"
-        : `${activeLevel.code}: ${activeLevel.name} — Platform Synchronized & Bell Rung!`,
-      LOGICAL_WIDTH / 2,
-      328,
-      {
-        font: "600 15px system-ui, sans-serif",
-        color: "#e2f6f8",
-        align: "center"
-      }
-    );
-    GM.Renderer.drawText(
-      ctx,
-      `Final Score: ${GM.Hud.formatScore(state.score)}  •  Time Left: ${GM.Hud.formatTimer(state.remainingTime)}  •  Activations: ${state.mechanismActivations}`,
-      LOGICAL_WIDTH / 2,
-      362,
-      {
-        font: "500 14px system-ui, sans-serif",
-        color: isFinal ? "#fde68a" : "#99e9f2",
-        align: "center"
-      }
-    );
-
-    if (hasNext) {
-      const nBtn = state.winNextRect;
-      GM.Renderer.drawRoundedRect(ctx, nBtn.x, nBtn.y, nBtn.width, nBtn.height, 8, {
-        fill: state.winNextHovered ? "rgba(45, 212, 191, 0.95)" : "rgba(20, 128, 118, 0.9)",
-        stroke: "#99f6e4",
-        lineWidth: 1.8
-      });
-      GM.Renderer.drawText(ctx, "Next Level (N)", nBtn.x + nBtn.width / 2, nBtn.y + 29, {
-        font: "700 14px system-ui, sans-serif",
-        color: "#041a29",
-        align: "center"
-      });
-    }
-
-    const rBtn = hasNext
-      ? state.winReplayRect
-      : { x: LOGICAL_WIDTH / 2 - 156, y: 396, width: 144, height: 46 };
-    const mBtn = hasNext
-      ? state.winMenuRect
-      : { x: LOGICAL_WIDTH / 2 + 12, y: 396, width: 144, height: 46 };
-    if (!hasNext) {
-      state.winReplayRect = rBtn;
-      state.winMenuRect = mBtn;
-    }
-
-    GM.Renderer.drawRoundedRect(ctx, rBtn.x, rBtn.y, rBtn.width, rBtn.height, 8, {
-      fill: state.winReplayHovered ? "rgba(38, 66, 84, 0.94)" : "rgba(18, 40, 56, 0.9)",
-      stroke: isFinal ? "#f6bd60" : "rgba(165, 243, 252, 0.4)",
-      lineWidth: 1.5
-    });
-    GM.Renderer.drawText(ctx, "Replay (R)", rBtn.x + rBtn.width / 2, rBtn.y + 29, {
-      font: "600 14px system-ui, sans-serif",
-      color: "#eef9fa",
-      align: "center"
-    });
-
-    GM.Renderer.drawRoundedRect(ctx, mBtn.x, mBtn.y, mBtn.width, mBtn.height, 8, {
-      fill: state.winMenuHovered ? "rgba(38, 66, 84, 0.94)" : "rgba(18, 40, 56, 0.9)",
-      stroke: isFinal ? "#f6bd60" : "rgba(165, 243, 252, 0.4)",
-      lineWidth: 1.5
-    });
-    GM.Renderer.drawText(ctx, "Menu (Esc)", mBtn.x + mBtn.width / 2, mBtn.y + 29, {
-      font: "600 14px system-ui, sans-serif",
-      color: "#eef9fa",
-      align: "center"
-    });
-
-    ctx.restore();
-  }
-
   function renderFailureOverlay(ctx, state, activeLevel) {
     ctx.save();
     ctx.fillStyle = "rgba(3, 12, 20, 0.72)";
@@ -640,8 +503,8 @@
         ctx.restore();
       }
 
-      if (state.levelWon) {
-        renderWinOverlay(ctx, state, activeLevel);
+      if (state.levelWon && !state.levelFailed) {
+        GM.CompletionPopup.render(ctx, state.completionPopup, state, activeLevel);
       } else if (state.levelFailed) {
         renderFailureOverlay(ctx, state, activeLevel);
       }
