@@ -22,6 +22,7 @@
       environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       tempo: GM.Tempo.create(initialLevel),
       platforms: GM.Platforms.create(initialLevel),
+      conveyors: GM.Conveyors.create(initialLevel),
       rigging: GM.Rigging.create(initialLevel),
       player: GM.Player.create(),
       crossingSafety: { safe: false, reason: "", safeCount: 0, totalCount: 0 },
@@ -44,6 +45,7 @@
 
     state.tempo = GM.Tempo.create(level);
     state.platforms = GM.Platforms.create(level);
+    state.conveyors = GM.Conveyors.create(level);
     state.rigging = GM.Rigging.create(level);
     state.player = GM.Player.create();
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
@@ -81,16 +83,31 @@
       return;
     }
 
-    // 1. Update rigging ballast weights, tempo clocks, and cadence-synced moving platforms
-    GM.Rigging.update(state.rigging, input, dt, state.tempo, state.audio);
+    // 1. Update rigging ballast weights, tempo clocks, moving platforms & conveyors
+    const riggingResult = GM.Rigging.update(
+      state.rigging,
+      input,
+      dt,
+      state.tempo,
+      state.audio
+    );
+    if (riggingResult && riggingResult.mechanismActivated) {
+      GM.Conveyors.activate(state.conveyors, state.audio);
+    }
+
     GM.Tempo.update(state.tempo, state.rigging, dt, state.audio, () => {
       handleSyncLocked(state, activeLevel);
     });
     GM.Platforms.update(state.platforms, state.tempo, dt);
+    GM.Conveyors.update(state.conveyors, input, dt, state.audio);
 
-    // 2. Update player physics & collisions with deck, solid objects, and moving platforms
+    // 2. Update player physics, conveyor belt push & platform collisions
     const activeMovingPlatforms = GM.Platforms.getActivePlatforms(state.platforms);
-    GM.Player.update(state.player, input, dt, activeMovingPlatforms);
+    const conveyorVx = GM.Conveyors.getSurfaceVelocityForPlayer(
+      state.conveyors,
+      state.player
+    );
+    GM.Player.update(state.player, input, dt, activeMovingPlatforms, conveyorVx);
 
     // 3. Evaluate whether the player can safely cross moving platforms
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
@@ -254,6 +271,7 @@
       GM.Tempo.renderPlatformCadence(ctx, state.tempo, activeLevel);
       GM.Tempo.renderChronometer(ctx, state.tempo, activeLevel);
       GM.Platforms.render(ctx, state.platforms, state.tempo, activeLevel);
+      GM.Conveyors.render(ctx, state.conveyors, activeLevel);
       GM.Rigging.render(ctx, state.rigging, activeLevel, state.tempo);
       GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);

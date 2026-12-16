@@ -107,6 +107,17 @@
         } else {
           playTone(587.33, 0.14, "triangle", 0.06, 659.25);
         }
+      },
+      playMechanismActivate: (isWarningNext) => {
+        if (isWarningNext) {
+          playTone(466.16, 0.11, "sawtooth", 0.05, 523.25);
+        } else {
+          playTone(392, 0.08, "triangle", 0.06, 440);
+        }
+      },
+      playConveyorReverse: () => {
+        playTone(280, 0.18, "sawtooth", 0.07, 140);
+        playTone(520, 0.16, "triangle", 0.06, 310);
       }
     };
   }

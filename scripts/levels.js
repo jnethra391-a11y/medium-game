@@ -160,6 +160,10 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 75 },
+        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 75 }
       ]
     },
     {
@@ -220,6 +224,10 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI * 0.5
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: 1, speed: 85 },
+        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: -1, speed: 85 }
       ]
     },
     {
@@ -293,6 +301,10 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: -1, speed: 92 },
+        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: 1, speed: 92 }
       ]
     },
     {
@@ -366,6 +378,11 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI * 0.5
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: 1, speed: 98 },
+        { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: -1, speed: 98 },
+        { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: 1, speed: 98 }
       ]
     },
     {
@@ -452,6 +469,11 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI * 0.7
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: -1, speed: 108 },
+        { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: 1, speed: 108 },
+        { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: -1, speed: 108 }
       ]
     },
     {
@@ -538,6 +560,13 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI * 1.25
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: 1, speed: 118 },
+        { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: -1, speed: 118 },
+        { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: 1, speed: 118 },
+        { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: -1, speed: 104 },
+        { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: 1, speed: 104 }
       ]
     },
     {
@@ -624,6 +653,13 @@
           cadenceBeats: 2,
           phaseOffset: Math.PI * 1.4
         }
+      ],
+      conveyors: [
+        { id: "conv-1", x: 382, y: 598, width: 168, height: 14, direction: -1, speed: 128 },
+        { id: "conv-2", x: 556, y: 598, width: 168, height: 14, direction: 1, speed: 128 },
+        { id: "conv-3", x: 730, y: 598, width: 168, height: 14, direction: -1, speed: 128 },
+        { id: "conv-4", x: 502, y: 378, width: 136, height: 12, direction: 1, speed: 115 },
+        { id: "conv-5", x: 642, y: 378, width: 136, height: 12, direction: -1, speed: 115 }
       ]
     }
   ]);

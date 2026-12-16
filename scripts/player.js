@@ -61,13 +61,14 @@
     }
   }
 
-  function updatePlayer(player, input, dt, movingPlatforms) {
+  function updatePlayer(player, input, dt, movingPlatforms, conveyorVelocity) {
     player.animTime += dt;
     if (player.dropThroughTimer > 0) {
       player.dropThroughTimer = Math.max(0, player.dropThroughTimer - dt);
     }
 
     const activeMoving = Array.isArray(movingPlatforms) ? movingPlatforms : [];
+    const beltVx = typeof conveyorVelocity === "number" ? conveyorVelocity : 0;
 
     // Carry player smoothly if standing on a moving platform
     if (player.grounded && player.ridingPlatformId) {
@@ -131,8 +132,8 @@
     const platforms = GM.Environment.getPlatforms();
     const solidObjects = GM.Environment.getSolidObjects();
 
-    // Horizontal step + AABB collision against solid deck objects & playable hull bounds
-    player.x += player.vx * dt;
+    // Horizontal step + conveyor belt push + AABB collision against solid deck objects & hull bounds
+    player.x += (player.vx + beltVx) * dt;
 
     for (let i = 0; i < solidObjects.length; i += 1) {
       const obj = solidObjects[i];

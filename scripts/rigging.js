@@ -130,15 +130,27 @@
       }
     }
 
+    const prevDraggingIndex = rigging.draggingTrackIndex;
     if (pointer.justPressed && hoveredIndex !== -1) {
       const track = rigging.tracks[hoveredIndex];
       rigging.draggingTrackIndex = hoveredIndex;
       rigging.selectedTrackIndex = hoveredIndex;
       rigging.dragOffsetX = pointer.x - getCarriageX(track);
+      rigging.dragStartNormPos = track.normPos;
       if (audio) audio.playClick();
     }
 
+    let mechanismActivated = false;
     if (!pointer.isDown || pointer.justReleased) {
+      if (prevDraggingIndex !== -1) {
+        const draggedTrack = rigging.tracks[prevDraggingIndex];
+        if (
+          draggedTrack &&
+          Math.abs(draggedTrack.normPos - (rigging.dragStartNormPos || 0)) >= 0.025
+        ) {
+          mechanismActivated = true;
+        }
+      }
       rigging.draggingTrackIndex = -1;
     }
 
@@ -187,6 +199,8 @@
       const targetTilt = Math.max(-0.32, Math.min(0.32, -track.velocityX * 0.00055));
       track.swingTilt += (targetTilt - track.swingTilt) * Math.min(1, dt * 9);
     }
+
+    return { mechanismActivated: mechanismActivated };
   }
 
   function drawPulleyWheel(ctx, x, y, radius, angle, accentColor) {
