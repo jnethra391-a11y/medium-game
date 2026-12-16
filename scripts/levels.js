@@ -457,9 +457,9 @@
     {
       id: 5,
       code: "LVL-05",
-      name: "Corsair Channel",
-      subtitle: "Broadside Cadence & Reef Dodging",
-      bpm: 112,
+      name: "Broken Pendulum",
+      subtitle: "Unstable Tempos & Shifting Targets",
+      bpm: 98,
       timeSignature: { beatsPerBar: 4, beatUnit: 4 },
       difficulty: 5,
       measures: 24,
@@ -476,14 +476,25 @@
         biolumColor: "#f59e0b",
         currentSpeed: 1.35
       },
-      mechanics: ["broadside-volleys", "lane-shifts"],
+      mechanics: ["unstable-tempo", "multi-target", "tempo-warnings"],
+      rigging: {
+        trackCount: 2,
+        showTargetMarker: true
+      },
       tempoSync: {
-        targetBpm: 112,
-        minBpm: 80,
-        maxBpm: 144,
-        bpmTolerance: 2.6,
-        syncHoldSeconds: 4.5,
-        initialWeights: [0.18, 0.68]
+        targetBpm: 98,
+        targets: [98, 124, 108],
+        instability: {
+          intervalSeconds: 10.5,
+          warningSeconds: 2.2,
+          durationSeconds: 3.0,
+          wobbleAmplitudeBpm: 5.5
+        },
+        minBpm: 74,
+        maxBpm: 142,
+        bpmTolerance: 2.8,
+        syncHoldSeconds: 2.4,
+        initialWeights: [0.16, 0.25]
       },
       movingPlatforms: [
         {
@@ -527,8 +538,8 @@
         }
       ],
       conveyors: [
-        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: -1, speed: 92 },
-        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: 1, speed: 92 }
+        { id: "conv-1", x: 420, y: 598, width: 216, height: 14, direction: -1, speed: 90 },
+        { id: "conv-2", x: 644, y: 598, width: 216, height: 14, direction: 1, speed: 90 }
       ],
       cannons: [
         {
@@ -536,9 +547,9 @@
           startX: 348,
           endX: 605,
           y: 604,
-          idleDuration: 1.25,
-          warningDuration: 0.95,
-          moveDuration: 1.25,
+          idleDuration: 1.35,
+          warningDuration: 1.0,
+          moveDuration: 1.3,
           initialDelay: 0.5
         },
         {
@@ -546,22 +557,29 @@
           startX: 954,
           endX: 685,
           y: 604,
-          idleDuration: 1.25,
-          warningDuration: 0.95,
-          moveDuration: 1.25,
+          idleDuration: 1.35,
+          warningDuration: 1.0,
+          moveDuration: 1.3,
           initialDelay: 1.85
         }
       ],
       resources: {
-        maxCapacity: 80,
-        activationCost: 22,
-        regenRate: 8.5,
-        regenDelay: 0.85,
-        lowThresholdRatio: 0.32
+        maxCapacity: 88,
+        activationCost: 16,
+        regenRate: 10.0,
+        regenDelay: 0.7,
+        lowThresholdRatio: 0.3
       },
-      timeLimitSeconds: 140,
+      timeLimitSeconds: 135,
+      goal: {
+        x: 1018,
+        y: 468,
+        width: 52,
+        height: 66,
+        label: "HARBOR BELL"
+      },
       objective: {
-        title: "Align 3 Hoist Platforms at 112 BPM",
+        title: "Lock 3 Shifting Targets (98→124→108) & Ring Bell",
         targetSyncPercent: 100
       }
     },

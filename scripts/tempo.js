@@ -12,6 +12,10 @@
       reversalCadences: Array.isArray(custom.reversalCadences)
         ? custom.reversalCadences
         : null,
+      targets: Array.isArray(custom.targets) && custom.targets.length > 0
+        ? custom.targets
+        : null,
+      instability: custom.instability || null,
       targetBpm: custom.targetBpm || baseBpm,
       minBpm: custom.minBpm || Math.max(40, baseBpm - 24),
       maxBpm: custom.maxBpm || baseBpm + 24,
@@ -56,14 +60,24 @@
         ? cfg.lanes.map((laneCfg, idx) => createLaneState(laneCfg, idx, cfg.targetBpm))
         : null;
 
+    const targetList = cfg.targets || [cfg.targetBpm];
+    const initialTarget = targetList[0];
+
     return {
       mode: cfg.mode,
       config: cfg,
       lanes: lanes,
+      targets: targetList,
+      targetIndex: 0,
+      totalTargets: targetList.length,
       reversalStage: 0,
       shiftBannerTimer: 0,
-      pendulumBpm: cfg.targetBpm,
-      targetBpm: cfg.targetBpm,
+      instabilityState: "stable", // "stable" | "warning" | "unstable"
+      instabilityTimer: 0,
+      instabilityOffsetBpm: 0,
+      pendulumBpm: initialTarget,
+      targetBpm: initialTarget,
+      baseTargetBpm: initialTarget,
       bpmDiff: 0,
       pendulumTimer: 0,
       pendulumBeatCount: 0,
@@ -174,11 +188,57 @@
     return true;
   }
 
+  function updateInstability(tempo, dt, audio) {
+    const inst = tempo.config && tempo.config.instability;
+    if (!inst || tempo.syncLocked) {
+      tempo.instabilityState = "stable";
+      tempo.instabilityOffsetBpm = 0;
+      return;
+    }
+
+    const interval = inst.intervalSeconds || 10.5;
+    const warnSec = inst.warningSeconds || 2.2;
+    const durSec = inst.durationSeconds || 3.0;
+    const amp = inst.wobbleAmplitudeBpm || 5.5;
+    const stableSec = Math.max(2.0, interval - warnSec);
+
+    tempo.instabilityTimer += dt;
+
+    if (tempo.instabilityState === "stable") {
+      tempo.instabilityOffsetBpm = 0;
+      if (tempo.instabilityTimer >= stableSec) {
+        tempo.instabilityState = "warning";
+        tempo.instabilityTimer = 0;
+        if (audio) audio.playTempoWarning();
+      }
+    } else if (tempo.instabilityState === "warning") {
+      tempo.instabilityOffsetBpm = 0;
+      if (tempo.instabilityTimer >= warnSec) {
+        tempo.instabilityState = "unstable";
+        tempo.instabilityTimer = 0;
+      }
+    } else if (tempo.instabilityState === "unstable") {
+      const progress = Math.min(1, tempo.instabilityTimer / durSec);
+      // Smooth bell envelope so the surge rises & settles cleanly without sudden snaps
+      const envelope = Math.sin(progress * Math.PI);
+      tempo.instabilityOffsetBpm =
+        Math.sin(tempo.instabilityTimer * 3.1) * amp * envelope;
+
+      if (tempo.instabilityTimer >= durSec) {
+        tempo.instabilityState = "stable";
+        tempo.instabilityTimer = 0;
+        tempo.instabilityOffsetBpm = 0;
+      }
+    }
+  }
+
   function updateTempoSystem(tempo, rigging, dt, audio, onSyncLocked) {
     const cfg = tempo.config;
     if (tempo.shiftBannerTimer > 0) {
       tempo.shiftBannerTimer = Math.max(0, tempo.shiftBannerTimer - dt);
     }
+
+    updateInstability(tempo, dt, audio);
 
     if (tempo.mode === "split" && tempo.lanes && tempo.lanes.length > 0) {
       let allSynced = true;
@@ -212,7 +272,10 @@
       tempo.wasSynchronized = tempo.isSynchronized;
       tempo.isSynchronized = allSynced;
     } else {
-      tempo.targetBpm = cfg.targetBpm;
+      const baseTarget = tempo.targets[tempo.targetIndex] || cfg.targetBpm;
+      tempo.baseTargetBpm = baseTarget;
+      tempo.targetBpm = Math.round((baseTarget + tempo.instabilityOffsetBpm) * 10) / 10;
+      cfg.targetBpm = baseTarget;
       tempo.pendulumBpm = computePendulumBpm(rigging, cfg);
       tempo.bpmDiff = Math.abs(tempo.pendulumBpm - tempo.targetBpm);
 
@@ -232,7 +295,7 @@
         (tempo.pendulumTimer / pendulumInterval + (tempo.pendulumBeatCount % 2)) *
         Math.PI;
 
-      // 2. Platform cadence clock driven by level target BPM
+      // 2. Platform cadence clock driven by live target BPM (includes instability offset)
       const platformInterval = 60 / Math.max(30, tempo.targetBpm);
       tempo.platformTimer += dt;
       while (tempo.platformTimer >= platformInterval) {
@@ -265,17 +328,32 @@
         tempo.syncTimer = Math.min(cfg.syncHoldSeconds, tempo.syncTimer + dt);
         tempo.syncProgress = tempo.syncTimer / cfg.syncHoldSeconds;
         if (tempo.syncProgress >= 1) {
-          tempo.syncLocked = true;
-          if (audio) audio.playSyncChime(true);
-          if (typeof onSyncLocked === "function") {
-            onSyncLocked();
+          // Advance through multiple synchronization targets if configured
+          if (tempo.targetIndex < tempo.totalTargets - 1) {
+            tempo.targetIndex += 1;
+            const nextTarget = tempo.targets[tempo.targetIndex];
+            cfg.targetBpm = nextTarget;
+            tempo.baseTargetBpm = nextTarget;
+            tempo.targetBpm = nextTarget;
+            tempo.syncTimer = 0;
+            tempo.syncProgress = 0;
+            tempo.isSynchronized = false;
+            tempo.shiftBannerTimer = 3.2;
+            if (audio) audio.playTargetShift();
+          } else {
+            tempo.syncLocked = true;
+            if (audio) audio.playSyncChime(true);
+            if (typeof onSyncLocked === "function") {
+              onSyncLocked();
+            }
           }
         }
       }
     } else {
-      // Gentle decay when drifting out of sync (keep unlocked state once achieved)
+      // Fair decay: pause or barely decay during temporary instability surges
       if (!tempo.syncLocked) {
-        tempo.syncTimer = Math.max(0, tempo.syncTimer - dt * 0.65);
+        const decayRate = tempo.instabilityState === "unstable" ? 0.15 : 0.65;
+        tempo.syncTimer = Math.max(0, tempo.syncTimer - dt * decayRate);
         tempo.syncProgress = tempo.syncTimer / cfg.syncHoldSeconds;
       }
     }
@@ -435,15 +513,47 @@
       return;
     }
 
-    drawChronometerDial(
-      ctx,
-      640,
-      320,
-      44,
-      tempo,
-      accent,
-      tempo.isSynchronized ? "SYNCED" : "CADENCE"
-    );
+    const isWarn = tempo.instabilityState === "warning";
+    const isUnstable = tempo.instabilityState === "unstable";
+    const dialAccent = isUnstable ? "#fb7185" : isWarn ? "#fbbf24" : accent;
+    const label = tempo.isSynchronized
+      ? "SYNCED"
+      : isUnstable
+        ? "UNSTABLE"
+        : isWarn
+          ? "SURGE!"
+          : tempo.totalTargets > 1
+            ? `TGT ${tempo.targetIndex + 1}/${tempo.totalTargets}`
+            : "CADENCE";
+
+    drawChronometerDial(ctx, 640, 320, 44, tempo, dialAccent, label);
+
+    // Visual instability warning / target shift callout right below the chronometer
+    if (isWarn || isUnstable || tempo.shiftBannerTimer > 0) {
+      const msg = isWarn
+        ? "TEMPO INSTABILITY INCOMING!"
+        : isUnstable
+          ? `UNSTABLE CADENCE (${tempo.targetBpm.toFixed(1)} BPM)`
+          : `TARGET ${tempo.targetIndex + 1}/${tempo.totalTargets}: SHIFTED TO ${tempo.targetBpm} BPM!`;
+
+      const pillColor = isUnstable
+        ? "rgba(105, 22, 34, 0.92)"
+        : isWarn
+          ? "rgba(92, 44, 12, 0.92)"
+          : "rgba(12, 62, 68, 0.92)";
+      const strokeColor = isUnstable ? "#fb7185" : isWarn ? "#fbbf24" : "#5eead4";
+
+      GM.Renderer.drawRoundedRect(ctx, 640 - 148, 372, 296, 22, 5, {
+        fill: pillColor,
+        stroke: strokeColor,
+        lineWidth: 1.4
+      });
+      GM.Renderer.drawText(ctx, msg, 640, 387, {
+        font: "800 10.5px system-ui, sans-serif",
+        color: "#ffffff",
+        align: "center"
+      });
+    }
   }
 
   /**

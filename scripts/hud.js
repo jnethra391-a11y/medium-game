@@ -405,22 +405,34 @@
       ctx.stroke();
 
       // 8. Target Platform Cadence + Beat Pips
-      GM.Renderer.drawText(ctx, "TARGET CADENCE:", 284, rowY + 21, {
+      const instWarn = tempo.instabilityState === "warning";
+      const instUnstable = tempo.instabilityState === "unstable";
+      const cadenceColor = instUnstable
+        ? "#fb7185"
+        : instWarn
+          ? "#fbbf24"
+          : "#5eead4";
+      const targetLabel =
+        tempo.totalTargets > 1
+          ? `TARGET (${tempo.targetIndex + 1}/${tempo.totalTargets}):`
+          : "TARGET CADENCE:";
+
+      GM.Renderer.drawText(ctx, targetLabel, 282, rowY + 21, {
         font: "700 10.5px system-ui, sans-serif",
-        color: "#8ebac2"
+        color: instWarn || instUnstable ? cadenceColor : "#8ebac2"
       });
-      GM.Renderer.drawText(ctx, `${tempo.targetBpm} BPM`, 386, rowY + 21, {
+      GM.Renderer.drawText(ctx, `${tempo.targetBpm} BPM`, 388, rowY + 21, {
         font: "800 13.5px system-ui, sans-serif",
-        color: "#5eead4"
+        color: cadenceColor
       });
       renderBeatPips(
         ctx,
-        452,
+        458,
         rowY + 17,
         tempo.platformBeatCount,
         beatsPerBar,
         tempo.platformPulse,
-        "#5eead4",
+        cadenceColor,
         "rgba(94, 234, 212, 0.22)"
       );
     }

@@ -270,21 +270,25 @@
     GM.Player.update(state.player, input, dt, activeMovingPlatforms, conveyorVx);
 
     // Continuous real-time score & objective progress updates
+    const totalTargets = Math.max(1, state.tempo.totalTargets || 1);
+    const stageWeight =
+      (state.tempo.targetIndex + state.tempo.syncProgress) / totalTargets;
+
     if (state.goal) {
       if (state.levelWon) {
         state.objectiveProgress = 1;
       } else if (state.tempo.syncLocked) {
         state.objectiveProgress = 0.75;
       } else {
-        const holdPortion = state.tempo.syncProgress * 0.55;
-        const resonancePortion = state.tempo.resonance * 0.2;
+        const holdPortion = stageWeight * 0.55;
+        const resonancePortion = state.tempo.resonance * (0.2 / totalTargets);
         state.objectiveProgress = Math.max(0, Math.min(0.74, holdPortion + resonancePortion));
       }
     } else if (state.tempo.syncLocked) {
       state.objectiveProgress = 1;
     } else {
-      const holdPortion = state.tempo.syncProgress * 0.7;
-      const resonancePortion = state.tempo.resonance * 0.3;
+      const holdPortion = stageWeight * 0.7;
+      const resonancePortion = state.tempo.resonance * (0.3 / totalTargets);
       state.objectiveProgress = Math.max(0, Math.min(0.99, holdPortion + resonancePortion));
     }
 

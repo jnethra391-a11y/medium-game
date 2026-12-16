@@ -453,14 +453,24 @@
       const targetCfg =
         isSplit && tempoState.lanes[i]
           ? tempoState.lanes[i]
-          : i === 0 && tempoState
-            ? tempoState.config
+          : i === 0 && tempoState && tempoState.config
+            ? {
+                targetBpm: tempoState.targetBpm,
+                minBpm: tempoState.config.minBpm,
+                maxBpm: tempoState.config.maxBpm
+              }
             : null;
       if (rigging.showTargetMarker && targetCfg) {
         const targetNorm = GM.Tempo.getTargetNorm(targetCfg);
         const markerX = track.x + targetNorm * track.width;
+        const markerColor =
+          tempoState && tempoState.instabilityState === "unstable"
+            ? "#fb7185"
+            : tempoState && tempoState.instabilityState === "warning"
+              ? "#fbbf24"
+              : "#5eead4";
         ctx.save();
-        ctx.fillStyle = laneSynced ? "#5eead4" : "rgba(94, 234, 212, 0.85)";
+        ctx.fillStyle = laneSynced ? "#5eead4" : markerColor;
         ctx.beginPath();
         ctx.moveTo(markerX, track.y + 11);
         ctx.lineTo(markerX - 6, track.y + 20);
@@ -474,7 +484,7 @@
           track.y + 32,
           {
             font: "700 10px system-ui, sans-serif",
-            color: "#5eead4",
+            color: markerColor,
             align: "center"
           }
         );

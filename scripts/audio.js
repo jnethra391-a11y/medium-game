@@ -138,6 +138,14 @@
         playTone(659.25, 0.22, "triangle", 0.08, 659.25);
         playTone(783.99, 0.28, "sine", 0.08, 783.99);
         playTone(1046.5, 0.42, "sine", 0.08, 1046.5);
+      },
+      playTempoWarning: () => {
+        playTone(740, 0.1, "sawtooth", 0.045, 587.33);
+        playTone(587.33, 0.12, "triangle", 0.045, 740);
+      },
+      playTargetShift: () => {
+        playTone(440, 0.11, "triangle", 0.075, 554.37);
+        playTone(659.25, 0.18, "sine", 0.07, 880);
       }
     };
   }
