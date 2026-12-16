@@ -23,6 +23,7 @@
 
     const PREVENT_DEFAULT_CODES = new Set([
       "Space",
+      "Tab",
       "ArrowUp",
       "ArrowDown",
       "ArrowLeft",

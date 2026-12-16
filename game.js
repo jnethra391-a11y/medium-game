@@ -19,6 +19,7 @@
       activeLevelId: GM.Levels.getPlayTargetLevelId(progression),
       audio: GM.Audio.createManager(),
       environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
+      rigging: GM.Rigging.create(),
       player: GM.Player.create(),
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       backToMenuRect: { x: LOGICAL_WIDTH - 166, y: 18, width: 144, height: 34 },
@@ -36,6 +37,7 @@
     GM.Levels.saveProgression(state.progression);
     state.beatTimer = 0;
     state.beatCount = 0;
+    state.rigging = GM.Rigging.create();
     state.player = GM.Player.create();
     state.screen = "playing";
   }
@@ -59,14 +61,27 @@
       return;
     }
 
-    // Active level screen
+    // Active level metronome beat clock
     const beatInterval = GM.Levels.getBeatIntervalSeconds(activeLevel);
     state.beatTimer += dt;
     if (state.beatTimer >= beatInterval) {
       state.beatTimer -= beatInterval;
       state.beatCount += 1;
+      const beatsPerBar = activeLevel.timeSignature.beatsPerBar || 4;
+      state.audio.playTick(state.beatCount % beatsPerBar === 0);
     }
 
+    GM.Rigging.update(
+      state.rigging,
+      input,
+      dt,
+      {
+        beatTimer: state.beatTimer,
+        beatInterval: beatInterval,
+        beatCount: state.beatCount
+      },
+      state.audio
+    );
     GM.Player.update(state.player, input, dt);
 
     if (input.wasKeyPressed("Escape")) {
@@ -97,7 +112,7 @@
 
     GM.Renderer.drawText(
       ctx,
-      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  Move: A/D or ←/→  •  Hop: W/↑`,
+      `${activeLevel.code}: ${activeLevel.name}  •  ${activeLevel.bpm} BPM  •  Move: A/D or Arrows  •  Weights: Drag or Q/E`,
       34,
       40,
       {
@@ -135,6 +150,12 @@
         activeLevel
       );
     } else {
+      const beatInterval = GM.Levels.getBeatIntervalSeconds(activeLevel);
+      GM.Rigging.render(ctx, state.rigging, activeLevel, {
+        beatTimer: state.beatTimer,
+        beatInterval: beatInterval,
+        beatCount: state.beatCount
+      });
       GM.Player.render(ctx, state.player);
       renderLevelHud(ctx, state, activeLevel);
     }
