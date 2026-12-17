@@ -44,7 +44,7 @@
     };
   }
 
-  function updateCannons(system, dt, audio) {
+  function updateCannons(system, dt, audio, effects) {
     if (!system || system.cannons.length === 0) return;
     system.elapsed += dt;
 
@@ -69,11 +69,33 @@
           c.state = "moving";
           c.stateTimer = 0;
           c.shakeOffset = 0;
+          if (audio) {
+            audio.playCannonMove();
+          }
         }
       } else if (c.state === "moving") {
         const t = Math.min(1, c.stateTimer / c.moveDuration);
         const eased = 0.5 - 0.5 * Math.cos(t * Math.PI);
         c.x = c.fromX + (c.toX - c.fromX) * eased;
+
+        if (audio && t > 0.12 && t < 0.88) {
+          audio.playCannonMove();
+        }
+        if (effects && Math.random() < dt * 18) {
+          effects.emitBurst(effects, c.x + c.width / 2, c.deckY - 4, 1, {
+            color: "#94a3b8",
+            kind: "bubble",
+            angleCenter: -Math.PI / 2,
+            angleSpread: 1.2,
+            speedMin: 20,
+            speedMax: 55,
+            gravity: -40,
+            lifeMin: 0.28,
+            lifeMax: 0.55,
+            radiusMin: 1.6,
+            radiusMax: 3.2
+          });
+        }
 
         if (t >= 1) {
           c.x = c.toX;

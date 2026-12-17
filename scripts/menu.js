@@ -5,10 +5,10 @@
 
   function createMenuState(width, height) {
     const buttonW = 310;
-    const buttonH = 54;
+    const buttonH = 48;
     const centerX = (width - buttonW) / 2;
-    const startY = 278;
-    const gap = 16;
+    const startY = 268;
+    const gap = 12;
 
     const mainButtons = [
       {
@@ -51,6 +51,28 @@
         y: startY + (buttonH + gap) * 3,
         width: buttonW,
         height: buttonH,
+        hover: 0,
+        press: 0,
+        ripple: 0
+      },
+      {
+        id: "music",
+        label: "Music: On",
+        x: centerX,
+        y: startY + (buttonH + gap) * 4,
+        width: (buttonW - 12) / 2,
+        height: 38,
+        hover: 0,
+        press: 0,
+        ripple: 0
+      },
+      {
+        id: "sfx",
+        label: "SFX: On",
+        x: centerX + (buttonW - 12) / 2 + 12,
+        y: startY + (buttonH + gap) * 4,
+        width: (buttonW - 12) / 2,
+        height: 38,
         hover: 0,
         press: 0,
         ripple: 0
@@ -175,6 +197,14 @@
       if (audio) {
         audio.toggle();
       }
+    } else if (actionId === "music") {
+      if (audio) {
+        audio.toggleMusic();
+      }
+    } else if (actionId === "sfx") {
+      if (audio) {
+        audio.toggleSfx();
+      }
     }
   }
 
@@ -223,10 +253,18 @@
       menu.lockedNoticeTimer = Math.max(0, menu.lockedNoticeTimer - dt);
     }
 
-    // Sync Sound button label, Play sub-label & Dev Test button label
+    // Sync Sound, Music, SFX button labels & Play sub-label
     const soundBtn = menu.mainButtons.find((b) => b.id === "sound");
     if (soundBtn && audio) {
       soundBtn.label = audio.isEnabled() ? "Sound: On" : "Sound: Off";
+    }
+    const musicBtn = menu.mainButtons.find((b) => b.id === "music");
+    if (musicBtn && audio) {
+      musicBtn.label = audio.isMusicEnabled() ? "Music: On" : "Music: Off";
+    }
+    const sfxBtn = menu.mainButtons.find((b) => b.id === "sfx");
+    if (sfxBtn && audio) {
+      sfxBtn.label = audio.isSfxEnabled() ? "SFX: On" : "SFX: Off";
     }
 
     const playBtn = menu.mainButtons.find((b) => b.id === "play");

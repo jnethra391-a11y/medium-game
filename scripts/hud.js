@@ -199,9 +199,46 @@
     renderResourcePanel(ctx, state.resources, 580, rowY + 3, 198, 29);
 
     // 5. Suit Integrity
-    renderSuitHearts(ctx, state.player, 792, rowY + 18);
+    renderSuitHearts(ctx, state.player, 778, rowY + 18);
 
-    // 6. Navigation / Pause / Advance Buttons
+    // 6. Sound, Pause, Next & Menu Controls
+    const soundBtn = state.soundRect;
+    if (soundBtn && state.audio) {
+      const sndOn = state.audio.isEnabled();
+      GM.Renderer.drawRoundedRect(
+        ctx,
+        soundBtn.x,
+        soundBtn.y,
+        soundBtn.width,
+        soundBtn.height,
+        6,
+        {
+          fill: state.soundHovered
+            ? "rgba(38, 86, 104, 0.94)"
+            : sndOn
+              ? "rgba(12, 48, 62, 0.88)"
+              : "rgba(58, 22, 28, 0.88)",
+          stroke: state.soundHovered
+            ? accent
+            : sndOn
+              ? "rgba(94, 234, 212, 0.45)"
+              : "rgba(251, 113, 133, 0.55)",
+          lineWidth: 1.3
+        }
+      );
+      GM.Renderer.drawText(
+        ctx,
+        sndOn ? "Snd: On" : "Snd: Off",
+        soundBtn.x + soundBtn.width / 2,
+        soundBtn.y + 18,
+        {
+          font: "600 11.5px system-ui, sans-serif",
+          color: sndOn ? "#ccfbf1" : "#fecdd3",
+          align: "center"
+        }
+      );
+    }
+
     const levelReadyToAdvance =
       (state.goal ? state.levelWon : state.tempo.syncLocked) &&
       GM.Levels.isLevelUnlocked(state.progression, activeLevel.id + 1);
@@ -228,7 +265,7 @@
         nextBtn.x + nextBtn.width / 2,
         nextBtn.y + 18,
         {
-          font: "700 12px system-ui, sans-serif",
+          font: "700 11.5px system-ui, sans-serif",
           color: "#041a29",
           align: "center"
         }
@@ -258,7 +295,7 @@
         pauseBtn.x + pauseBtn.width / 2,
         pauseBtn.y + 18,
         {
-          font: "600 12px system-ui, sans-serif",
+          font: "600 11.5px system-ui, sans-serif",
           color: "#eef9fa",
           align: "center"
         }

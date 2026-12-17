@@ -29,6 +29,7 @@
       progression: progression,
       activeLevelId: initialLevel.id,
       audio: GM.Audio.createManager(),
+      effects: GM.Effects.create(),
       environment: GM.Environment.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
       tempo: GM.Tempo.create(initialLevel),
       platforms: GM.Platforms.create(initialLevel),
@@ -50,18 +51,23 @@
       failureReason: "",
       crossingSafety: { safe: false, reason: "", safeCount: 0, totalCount: 0 },
       completionPopup: GM.CompletionPopup.create(),
+      overlayAnim: 0,
       menu: GM.Menu.create(LOGICAL_WIDTH, LOGICAL_HEIGHT),
-      pauseRect: { x: LOGICAL_WIDTH - 246, y: 12, width: 96, height: 28 },
-      pauseHovered: false,
-      backToMenuRect: { x: LOGICAL_WIDTH - 142, y: 12, width: 112, height: 28 },
-      backToMenuHovered: false,
-      nextLevelRect: { x: LOGICAL_WIDTH - 386, y: 12, width: 132, height: 28 },
+      soundRect: { x: 846, y: 12, width: 72, height: 28 },
+      soundHovered: false,
+      nextLevelRect: { x: 926, y: 12, width: 120, height: 28 },
       nextLevelHovered: false,
-      pauseResumeRect: { x: LOGICAL_WIDTH / 2 - 120, y: 274, width: 240, height: 46 },
+      pauseRect: { x: 1054, y: 12, width: 88, height: 28 },
+      pauseHovered: false,
+      backToMenuRect: { x: 1150, y: 12, width: 104, height: 28 },
+      backToMenuHovered: false,
+      pauseResumeRect: { x: LOGICAL_WIDTH / 2 - 120, y: 266, width: 240, height: 44 },
       pauseResumeHovered: false,
-      pauseRestartRect: { x: LOGICAL_WIDTH / 2 - 120, y: 334, width: 240, height: 46 },
+      pauseRestartRect: { x: LOGICAL_WIDTH / 2 - 120, y: 320, width: 240, height: 44 },
       pauseRestartHovered: false,
-      pauseMenuRect: { x: LOGICAL_WIDTH / 2 - 120, y: 394, width: 240, height: 46 },
+      pauseSoundRect: { x: LOGICAL_WIDTH / 2 - 120, y: 374, width: 240, height: 44 },
+      pauseSoundHovered: false,
+      pauseMenuRect: { x: LOGICAL_WIDTH / 2 - 120, y: 428, width: 240, height: 44 },
       pauseMenuHovered: false,
       retryRect: { x: LOGICAL_WIDTH / 2 - 190, y: 396, width: 174, height: 46 },
       retryHovered: false,
@@ -81,6 +87,9 @@
     state.levelFailed = nextState === GAME_STATES.GAME_OVER;
     state.screen = nextState === GAME_STATES.MENU ? "menu" : "playing";
 
+    if (nextState === GAME_STATES.PAUSED || nextState === GAME_STATES.GAME_OVER) {
+      state.overlayAnim = 0;
+    }
     if (nextState !== GAME_STATES.WON) {
       GM.CompletionPopup.close(state.completionPopup);
     }
@@ -94,6 +103,7 @@
 
   function resumeGame(state) {
     if (state.gameState !== GAME_STATES.PAUSED) return false;
+    GM.Effects.startTransition(state.effects, "#041624", 0.42);
     setGameState(state, GAME_STATES.PLAYING);
     return true;
   }
@@ -139,6 +149,7 @@
       state.tempo
     );
 
+    GM.Effects.startTransition(state.effects, "#041624", 0.42);
     setGameState(state, GAME_STATES.PLAYING);
     return true;
   }
@@ -175,6 +186,10 @@
 
     GM.Levels.markLevelCompleted(state.progression, activeLevel.id, state.score);
     GM.CompletionPopup.open(state.completionPopup, activeLevel.id);
+    GM.Effects.emitCelebration(
+      state.effects,
+      Boolean(activeLevel.finalChallenge || activeLevel.id === GM.Levels.TOTAL_COUNT)
+    );
 
     if (activeLevel.finalChallenge || activeLevel.id === GM.Levels.TOTAL_COUNT) {
       state.audio.playGrandFinale();
@@ -184,6 +199,15 @@
   }
 
   function handleSyncLocked(state, activeLevel) {
+    GM.Effects.emitBurst(state.effects, 640, 320, 22, {
+      color: ["#5eead4", "#f6bd60", "#ffffff"],
+      kind: "spark",
+      speedMin: 60,
+      speedMax: 190,
+      gravity: 40,
+      lifeMin: 0.45,
+      lifeMax: 0.9
+    });
     // If level has a physical goal beacon, player must cross & reach it to complete
     if (state.goal) {
       state.score += 250;
@@ -192,12 +216,15 @@
     completeLevel(state, activeLevel);
   }
 
-  function updatePauseOverlay(state, input) {
+  function updatePauseOverlay(state, input, dt) {
+    state.overlayAnim = Math.min(1, state.overlayAnim + dt * 5.8);
     const pointer = input.getPointer();
     state.pauseResumeHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.pauseResumeRect);
     state.pauseRestartHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.pauseRestartRect);
+    state.pauseSoundHovered =
+      pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.pauseSoundRect);
     state.pauseMenuHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.pauseMenuRect);
 
@@ -221,17 +248,24 @@
       return;
     }
 
+    if (state.pauseSoundHovered && pointer.justPressed) {
+      state.audio.toggle();
+      return;
+    }
+
     if (
       input.wasKeyPressed("KeyM") ||
       (state.pauseMenuHovered && pointer.justPressed)
     ) {
       state.audio.playClick();
+      GM.Effects.startTransition(state.effects, "#041624", 0.36);
       setGameState(state, GAME_STATES.MENU);
       state.menu.subScreen = "main";
     }
   }
 
-  function updateFailureOverlay(state, input) {
+  function updateFailureOverlay(state, input, dt) {
+    state.overlayAnim = Math.min(1, state.overlayAnim + dt * 5.4);
     const pointer = input.getPointer();
     state.retryHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.retryRect);
@@ -254,18 +288,26 @@
       (state.failMenuHovered && pointer.justPressed)
     ) {
       state.audio.playClick();
+      GM.Effects.startTransition(state.effects, "#041624", 0.36);
       setGameState(state, GAME_STATES.MENU);
       state.menu.subScreen = "main";
     }
   }
 
   function updatePlaying(state, input, dt, activeLevel) {
-    // Allow immediate pause, restart, or return-to-menu before advancing frame
+    // Allow immediate sound toggle, pause, restart, or return-to-menu before advancing frame
     const pointer = input.getPointer();
+    state.soundHovered =
+      pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.soundRect);
     state.pauseHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.pauseRect);
     state.backToMenuHovered =
       pointer.inside && GM.Collision.pointInRect(pointer.x, pointer.y, state.backToMenuRect);
+
+    if (state.soundHovered && pointer.justPressed) {
+      state.audio.toggle();
+      return;
+    }
 
     if (input.wasKeyPressed("KeyP") || (state.pauseHovered && pointer.justPressed)) {
       state.audio.playClick();
@@ -281,6 +323,7 @@
 
     if (input.wasKeyPressed("Escape") || (state.backToMenuHovered && pointer.justPressed)) {
       state.audio.playClick();
+      GM.Effects.startTransition(state.effects, "#041624", 0.36);
       setGameState(state, GAME_STATES.MENU);
       state.menu.subScreen = "main";
       return;
@@ -328,12 +371,17 @@
       dt,
       state.tempo,
       state.audio,
-      state.resources
+      state.resources,
+      state.effects
     );
     if (riggingResult && riggingResult.mechanismActivated) {
       state.mechanismActivations += 1;
       state.score += 25;
-      const reversedByRigging = GM.Conveyors.activate(state.conveyors, state.audio);
+      const reversedByRigging = GM.Conveyors.activate(
+        state.conveyors,
+        state.audio,
+        state.effects
+      );
       if (reversedByRigging) {
         GM.Tempo.onConveyorReversed(state.tempo);
       }
@@ -352,7 +400,8 @@
       input,
       dt,
       state.audio,
-      state.resources
+      state.resources,
+      state.effects
     );
     if (conveyorResult && conveyorResult.activated) {
       state.mechanismActivations += 1;
@@ -372,7 +421,7 @@
       return;
     }
 
-    GM.Cannons.update(state.cannons, dt, state.audio);
+    GM.Cannons.update(state.cannons, dt, state.audio, state.effects);
 
     // 2. Update player physics, conveyor belt push & platform collisions
     const activeMovingPlatforms = GM.Platforms.getActivePlatforms(state.platforms);
@@ -380,7 +429,14 @@
       state.conveyors,
       state.player
     );
-    GM.Player.update(state.player, input, dt, activeMovingPlatforms, conveyorVx);
+    GM.Player.update(
+      state.player,
+      input,
+      dt,
+      activeMovingPlatforms,
+      conveyorVx,
+      state.effects
+    );
 
     // Continuous real-time score & objective progress updates
     const totalTargets = Math.max(1, state.tempo.totalTargets || 1);
@@ -422,7 +478,13 @@
     const hitCannon = GM.Cannons.checkPlayerCollision(state.cannons, state.player);
     if (hitCannon) {
       const cannonCenterX = hitCannon.x + hitCannon.width / 2;
-      const damaged = GM.Player.applyDamage(state.player, cannonCenterX, 1, state.audio);
+      const damaged = GM.Player.applyDamage(
+        state.player,
+        cannonCenterX,
+        1,
+        state.audio,
+        state.effects
+      );
       if (damaged && state.player.hp <= 0) {
         triggerGameOver(
           state,
@@ -442,7 +504,13 @@
     if (hazardResult.hitCargo) {
       const cargoCenterX =
         hazardResult.hitCargo.x + hazardResult.hitCargo.width / 2;
-      const damaged = GM.Player.applyDamage(state.player, cargoCenterX, 1, state.audio);
+      const damaged = GM.Player.applyDamage(
+        state.player,
+        cargoCenterX,
+        1,
+        state.audio,
+        state.effects
+      );
       if (damaged && state.player.hp <= 0) {
         triggerGameOver(
           state,
@@ -457,7 +525,8 @@
         state.player,
         state.player.x + state.player.width / 2,
         1,
-        state.audio
+        state.audio,
+        state.effects
       );
       if (damaged && state.player.hp <= 0) {
         triggerGameOver(
@@ -482,6 +551,16 @@
       state.fps = state.fps * 0.9 + (1 / dt) * 0.1;
     }
 
+    // Unlock Web Audio on first user gesture and drive background underwater music
+    const pointer = input.getPointer();
+    if (pointer.justPressed || input.isAnyKeyPressed()) {
+      state.audio.unlock();
+    }
+    state.audio.updateMusic(dt, state.gameState);
+
+    // Freeze gameplay particles only when PAUSED; keep transitions smooth in all states
+    GM.Effects.update(state.effects, dt, state.gameState === GAME_STATES.PAUSED);
+
     const activeLevel =
       GM.Levels.getById(state.activeLevelId) || GM.Levels.getById(1);
 
@@ -499,7 +578,7 @@
 
       case GAME_STATES.PAUSED:
         // Gameplay timers, physics, and animations stay completely frozen while paused
-        updatePauseOverlay(state, input);
+        updatePauseOverlay(state, input, dt);
         break;
 
       case GAME_STATES.WON:
@@ -520,6 +599,7 @@
             },
             onMainMenu: () => {
               state.audio.playClick();
+              GM.Effects.startTransition(state.effects, "#041624", 0.36);
               setGameState(state, GAME_STATES.MENU);
               state.menu.subScreen = "main";
             }
@@ -528,7 +608,7 @@
         break;
 
       case GAME_STATES.GAME_OVER:
-        updateFailureOverlay(state, input);
+        updateFailureOverlay(state, input, dt);
         break;
 
       case GAME_STATES.PLAYING:
@@ -543,17 +623,24 @@
   }
 
   function renderPauseOverlay(ctx, state, activeLevel) {
+    const ease = 1 - Math.pow(1 - state.overlayAnim, 3);
+    const scale = 0.92 + 0.08 * ease;
+
     ctx.save();
-    ctx.fillStyle = "rgba(2, 12, 20, 0.72)";
+    ctx.fillStyle = `rgba(2, 12, 20, ${0.74 * ease})`;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    GM.Renderer.drawRoundedRect(ctx, LOGICAL_WIDTH / 2 - 200, 178, 400, 294, 14, {
+    ctx.translate(LOGICAL_WIDTH / 2, 336);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = Math.max(0.05, ease);
+
+    GM.Renderer.drawRoundedRect(ctx, -205, -168, 410, 336, 14, {
       fill: "rgba(6, 24, 36, 0.96)",
       stroke: "#5eead4",
       lineWidth: 2
     });
 
-    GM.Renderer.drawText(ctx, "VOYAGE PAUSED", LOGICAL_WIDTH / 2, 228, {
+    GM.Renderer.drawText(ctx, "VOYAGE PAUSED", 0, -118, {
       font: "800 28px system-ui, sans-serif",
       color: "#f0fdfa",
       align: "center"
@@ -561,8 +648,8 @@
     GM.Renderer.drawText(
       ctx,
       `${activeLevel.code}: ${activeLevel.name}  •  Time Frozen (${GM.Hud.formatTimer(state.remainingTime)})`,
-      LOGICAL_WIDTH / 2,
-      254,
+      0,
+      -92,
       {
         font: "500 13px system-ui, sans-serif",
         color: "#99e9f2",
@@ -570,15 +657,21 @@
       }
     );
 
+    const soundLabel = state.audio.isEnabled()
+      ? `Sound: On (${state.audio.isMusicEnabled() ? "Music+SFX" : "SFX Only"})`
+      : "Sound: Off (Muted)";
     const buttons = [
       { rect: state.pauseResumeRect, hover: state.pauseResumeHovered, label: "Resume (P / Esc)", primary: true },
       { rect: state.pauseRestartRect, hover: state.pauseRestartHovered, label: "Restart Level (R)", primary: false },
+      { rect: state.pauseSoundRect, hover: state.pauseSoundHovered, label: soundLabel, primary: false },
       { rect: state.pauseMenuRect, hover: state.pauseMenuHovered, label: "Main Menu (M)", primary: false }
     ];
 
     for (let i = 0; i < buttons.length; i += 1) {
       const b = buttons[i];
-      GM.Renderer.drawRoundedRect(ctx, b.rect.x, b.rect.y, b.rect.width, b.rect.height, 8, {
+      const bx = b.rect.x - LOGICAL_WIDTH / 2;
+      const by = b.rect.y - 336;
+      GM.Renderer.drawRoundedRect(ctx, bx, by, b.rect.width, b.rect.height, 8, {
         fill: b.primary
           ? b.hover ? "rgba(45, 212, 191, 0.96)" : "rgba(20, 142, 130, 0.92)"
           : b.hover ? "rgba(38, 68, 86, 0.94)" : "rgba(16, 38, 54, 0.9)",
@@ -588,10 +681,10 @@
       GM.Renderer.drawText(
         ctx,
         b.label,
-        b.rect.x + b.rect.width / 2,
-        b.rect.y + 29,
+        bx + b.rect.width / 2,
+        by + 27,
         {
-          font: b.primary ? "800 15px system-ui, sans-serif" : "600 14.5px system-ui, sans-serif",
+          font: b.primary ? "800 15px system-ui, sans-serif" : "600 13.5px system-ui, sans-serif",
           color: b.primary ? "#041a29" : "#eef9fa",
           align: "center"
         }
@@ -602,17 +695,24 @@
   }
 
   function renderFailureOverlay(ctx, state, activeLevel) {
+    const ease = 1 - Math.pow(1 - state.overlayAnim, 3);
+    const scale = 0.92 + 0.08 * ease;
+
     ctx.save();
-    ctx.fillStyle = "rgba(3, 12, 20, 0.76)";
+    ctx.fillStyle = `rgba(3, 12, 20, ${0.76 * ease})`;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    GM.Renderer.drawRoundedRect(ctx, LOGICAL_WIDTH / 2 - 270, 218, 540, 260, 14, {
+    ctx.translate(LOGICAL_WIDTH / 2, 348);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = Math.max(0.05, ease);
+
+    GM.Renderer.drawRoundedRect(ctx, -270, -130, 540, 260, 14, {
       fill: "rgba(16, 20, 32, 0.96)",
       stroke: "#fb7185",
       lineWidth: 2.2
     });
 
-    GM.Renderer.drawText(ctx, state.failureTitle || "GAME OVER", LOGICAL_WIDTH / 2, 274, {
+    GM.Renderer.drawText(ctx, state.failureTitle || "GAME OVER", 0, -74, {
       font: "800 32px system-ui, sans-serif",
       color: "#fda4af",
       align: "center"
@@ -620,8 +720,8 @@
     GM.Renderer.drawText(
       ctx,
       `${activeLevel.code}: ${activeLevel.name} — ${state.failureReason || "Voyage failed."}`,
-      LOGICAL_WIDTH / 2,
-      314,
+      0,
+      -34,
       {
         font: "600 14.5px system-ui, sans-serif",
         color: "#e2e8f0",
@@ -631,8 +731,8 @@
     GM.Renderer.drawText(
       ctx,
       `Score: ${GM.Hud.formatScore(state.score)}  •  Time Left: ${GM.Hud.formatTimer(state.remainingTime)}  •  Activations: ${state.mechanismActivations}`,
-      LOGICAL_WIDTH / 2,
-      350,
+      0,
+      2,
       {
         font: "500 13.5px system-ui, sans-serif",
         color: "#94a3b8",
@@ -641,24 +741,28 @@
     );
 
     const rBtn = state.retryRect;
-    GM.Renderer.drawRoundedRect(ctx, rBtn.x, rBtn.y, rBtn.width, rBtn.height, 8, {
+    const rx = rBtn.x - LOGICAL_WIDTH / 2;
+    const ry = rBtn.y - 348;
+    GM.Renderer.drawRoundedRect(ctx, rx, ry, rBtn.width, rBtn.height, 8, {
       fill: state.retryHovered ? "rgba(45, 212, 191, 0.94)" : "rgba(20, 128, 118, 0.9)",
       stroke: "#99f6e4",
       lineWidth: 1.8
     });
-    GM.Renderer.drawText(ctx, "Retry (R)", rBtn.x + rBtn.width / 2, rBtn.y + 29, {
+    GM.Renderer.drawText(ctx, "Retry (R)", rx + rBtn.width / 2, ry + 29, {
       font: "700 16px system-ui, sans-serif",
       color: "#041a29",
       align: "center"
     });
 
     const mBtn = state.failMenuRect;
-    GM.Renderer.drawRoundedRect(ctx, mBtn.x, mBtn.y, mBtn.width, mBtn.height, 8, {
+    const mx = mBtn.x - LOGICAL_WIDTH / 2;
+    const my = mBtn.y - 348;
+    GM.Renderer.drawRoundedRect(ctx, mx, my, mBtn.width, mBtn.height, 8, {
       fill: state.failMenuHovered ? "rgba(38, 66, 84, 0.94)" : "rgba(18, 40, 56, 0.9)",
       stroke: "rgba(165, 243, 252, 0.4)",
       lineWidth: 1.5
     });
-    GM.Renderer.drawText(ctx, "Main Menu (Esc)", mBtn.x + mBtn.width / 2, mBtn.y + 29, {
+    GM.Renderer.drawText(ctx, "Main Menu (Esc)", mx + mBtn.width / 2, my + 29, {
       font: "600 15px system-ui, sans-serif",
       color: "#eef9fa",
       align: "center"
@@ -682,6 +786,8 @@
         state.progression,
         activeLevel
       );
+      GM.Effects.renderParticles(ctx, state.effects);
+      GM.Effects.renderTransition(ctx, state.effects, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       return;
     }
 
@@ -696,6 +802,7 @@
     GM.Tutorial.renderTutorialOverlay(ctx, state, activeLevel);
     GM.Player.render(ctx, state.player);
     GM.Hazards.renderFlood(ctx, state.hazards, state.player);
+    GM.Effects.renderParticles(ctx, state.effects);
     GM.Hud.render(ctx, state, activeLevel);
     GM.Resources.renderWarningOverlay(ctx, state.resources, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
@@ -716,6 +823,8 @@
     } else if (state.gameState === GAME_STATES.GAME_OVER) {
       renderFailureOverlay(ctx, state, activeLevel);
     }
+
+    GM.Effects.renderTransition(ctx, state.effects, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   }
 
   function initGame() {

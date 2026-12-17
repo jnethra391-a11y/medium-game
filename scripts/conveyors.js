@@ -46,7 +46,7 @@
    * Warnings activate on the 2nd activation; all adjacent conveyors reverse
    * on the 3rd activation and reset the activation counter back to 0.
    */
-  function activateMechanism(system, audio) {
+  function activateMechanism(system, audio, effects) {
     if (!system || !system.enabled) return false;
 
     system.activationCount += 1;
@@ -59,6 +59,17 @@
         const conv = system.conveyors[i];
         conv.direction *= -1;
         conv.flipAnim = 1.0;
+        if (effects) {
+          effects.emitBurst(effects, conv.x + conv.width / 2, conv.y + 4, 8, {
+            color: ["#5eead4", "#fbbf24"],
+            kind: "spark",
+            speedMin: 40,
+            speedMax: 120,
+            gravity: -30,
+            lifeMin: 0.35,
+            lifeMax: 0.7
+          });
+        }
       }
       system.activationCount = 0;
       system.warningActive = false;
@@ -78,7 +89,7 @@
     return false;
   }
 
-  function updateConveyors(system, input, dt, audio, resources) {
+  function updateConveyors(system, input, dt, audio, resources, effects) {
     if (!system || !system.enabled) return { activated: false, reversed: false };
 
     system.elapsed += dt;
@@ -104,7 +115,7 @@
       (system.leverHovered && pointer.justPressed)
     ) {
       if (!resources || GM.Resources.tryConsume(resources, undefined, audio)) {
-        reversed = activateMechanism(system, audio);
+        reversed = activateMechanism(system, audio, effects);
         activated = true;
       }
     }

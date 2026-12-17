@@ -41,7 +41,7 @@
     };
   }
 
-  function applyDamage(player, sourceCenterX, amount, audio) {
+  function applyDamage(player, sourceCenterX, amount, audio, effects) {
     if (!player || player.invulnTimer > 0 || player.hp <= 0) {
       return false;
     }
@@ -58,6 +58,18 @@
     player.vy = -250;
     player.grounded = false;
     player.ridingPlatformId = null;
+
+    if (effects) {
+      effects.emitBurst(effects, playerCenterX, player.y + player.height * 0.5, 14, {
+        color: ["#fb7185", "#fbbf24", "#ffffff"],
+        kind: "spark",
+        speedMin: 60,
+        speedMax: 180,
+        gravity: 90,
+        lifeMin: 0.35,
+        lifeMax: 0.65
+      });
+    }
 
     if (audio) {
       if (player.hp <= 0) {
@@ -93,7 +105,8 @@
     }
   }
 
-  function updatePlayer(player, input, dt, movingPlatforms, conveyorVelocity) {
+  function updatePlayer(player, input, dt, movingPlatforms, conveyorVelocity, effects) {
+    const wasGrounded = player.grounded;
     player.animTime += dt;
     if (player.dropThroughTimer > 0) {
       player.dropThroughTimer = Math.max(0, player.dropThroughTimer - dt);
@@ -162,6 +175,19 @@
     } else if (jumpPressed && player.grounded) {
       player.vy = player.jumpVelocity;
       player.grounded = false;
+      if (effects) {
+        effects.emitBurst(effects, player.x + player.width / 2, player.y + player.height, 6, {
+          color: "#99f6e4",
+          kind: "bubble",
+          angleCenter: -Math.PI / 2,
+          angleSpread: 1.4,
+          speedMin: 35,
+          speedMax: 85,
+          gravity: -50,
+          lifeMin: 0.3,
+          lifeMax: 0.6
+        });
+      }
     }
 
     // Apply gravity
@@ -252,6 +278,20 @@
     // Clamp inside top/bottom playable bounds
     const clampedV = GM.Collision.clampRectToBounds(player, PLAYABLE_BOUNDS);
     player.y = clampedV.y;
+
+    if (!wasGrounded && player.grounded && effects) {
+      effects.emitBurst(effects, player.x + player.width / 2, player.y + player.height, 5, {
+        color: "#cffafe",
+        kind: "bubble",
+        angleCenter: -Math.PI / 2,
+        angleSpread: 2.2,
+        speedMin: 25,
+        speedMax: 65,
+        gravity: -40,
+        lifeMin: 0.25,
+        lifeMax: 0.5
+      });
+    }
 
     // Animation state selection
     if (!player.grounded) {

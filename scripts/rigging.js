@@ -96,7 +96,7 @@
     return `${percent}% (${side})`;
   }
 
-  function updateRigging(rigging, input, dt, tempoState, audio, resources) {
+  function updateRigging(rigging, input, dt, tempoState, audio, resources, effects) {
     const pointer = input.getPointer();
 
     // Switch active track via Tab or 1/2 keys
@@ -222,6 +222,26 @@
       // Rotate pulleys and advance rope strand animation proportionally to displacement
       track.pulleyAngle += dx / track.pulleyRadius;
       track.ropeOffset = (track.ropeOffset + dx) % 24;
+
+      // Mechanical sliding sound & subtle carriage sparks when moving weights
+      if (Math.abs(track.velocityX) > 32) {
+        if (audio && (rigging.draggingTrackIndex === i || (i === rigging.selectedTrackIndex && keyDir !== 0))) {
+          audio.playSlideTick(track.velocityX);
+        }
+        if (effects && Math.random() < dt * 16) {
+          effects.emitBurst(effects, nextX, track.y, 1, {
+            color: "#fbbf24",
+            kind: "spark",
+            speedMin: 18,
+            speedMax: 52,
+            gravity: 40,
+            lifeMin: 0.2,
+            lifeMax: 0.4,
+            radiusMin: 1.4,
+            radiusMax: 2.4
+          });
+        }
+      }
 
       // Pendulum swing driven directly by the BPM-based pendulum clock (per-lane when split)
       const lanePhase =
