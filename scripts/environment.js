@@ -93,7 +93,9 @@
       elapsed: 0,
       bubbles: bubbles,
       particles: particles,
-      kelpClusters: kelpClusters
+      kelpClusters: kelpClusters,
+      staticCache: null,
+      cachedKey: ""
     };
   }
 
@@ -133,7 +135,7 @@
     }
   }
 
-  function drawWaterAndLighting(ctx, env, cfg) {
+  function drawStaticWaterAndSilhouettes(ctx, env, cfg) {
     const w = env.width;
     const h = env.height;
 
@@ -174,6 +176,11 @@
     ctx.lineTo(920, 205);
     ctx.stroke();
     ctx.restore();
+  }
+
+  function drawAnimatedLighting(ctx, env, cfg) {
+    const w = env.width;
+    const h = env.height;
 
     // Volumetric underwater blue-green sunbeams
     ctx.save();
@@ -378,7 +385,11 @@
       ctx.stroke();
     }
 
-    // Tattered underwater sail banner hanging from upper center beam
+    ctx.restore();
+  }
+
+  function drawTatteredSail(ctx, env) {
+    ctx.save();
     const sailSway = Math.sin(env.elapsed * 1.1) * 10;
     ctx.fillStyle = "rgba(180, 198, 196, 0.22)";
     ctx.beginPath();
@@ -391,7 +402,6 @@
     ctx.quadraticCurveTo(540 + sailSway * 0.4, 108, 520, 0);
     ctx.closePath();
     ctx.fill();
-
     ctx.restore();
   }
 
@@ -716,7 +726,7 @@
     ctx.restore();
   }
 
-  function drawDecorations(ctx, env, cfg) {
+  function drawStaticDecorations(ctx, cfg) {
     // Ship's wheel mounted on port deck post
     drawShipWheel(ctx, 205, 558, 34);
 
@@ -731,12 +741,56 @@
     // Sunken anchor near starboard hull
     drawSunkenAnchor(ctx, 1126, 564);
 
+    // Small coral accents near hull edges
+    const corals = [
+      { x: 135, y: 604, color: "#cc6b5a", r: 10 },
+      { x: 150, y: 604, color: "#d9896c", r: 7 },
+      { x: 1138, y: 604, color: "#4fb3a5", r: 9 },
+      { x: 938, y: 468, color: cfg.biolumColor, r: 6 }
+    ];
+    ctx.save();
+    for (let i = 0; i < corals.length; i += 1) {
+      const cr = corals[i];
+      ctx.fillStyle = cr.color;
+      ctx.beginPath();
+      ctx.arc(cr.x, cr.y, cr.r, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAnimatedFloraAndLanterns(ctx, env, cfg) {
     // Bioluminescent ship lanterns
     drawLantern(ctx, 168, 492, cfg.biolumColor, env.elapsed, 0.2);
     drawLantern(ctx, 1112, 492, cfg.biolumColor, env.elapsed, 1.9);
     drawLantern(ctx, 640, 404, cfg.biolumColor, env.elapsed, 3.1);
 
-    drawKelpAndCoral(ctx, env, cfg);
+    // Swaying kelp blades
+    ctx.save();
+    for (let c = 0; c < env.kelpClusters.length; c += 1) {
+      const cluster = env.kelpClusters[c];
+      for (let b = 0; b < cluster.blades; b += 1) {
+        const bx = cluster.x + (b - cluster.blades / 2) * 9;
+        const h = cluster.maxH * (0.65 + (b % 3) * 0.16);
+        const sway = Math.sin(env.elapsed * 1.4 + cluster.phase + b * 0.7) * 14;
+
+        ctx.strokeStyle = b % 2 === 0 ? "#16695c" : "#1e8270";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(bx, cluster.baseY);
+        ctx.bezierCurveTo(
+          bx + sway * 0.4,
+          cluster.baseY - h * 0.35,
+          bx - sway * 0.5,
+          cluster.baseY - h * 0.7,
+          bx + sway,
+          cluster.baseY - h
+        );
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   function drawBubblesAndParticles(ctx, env, cfg) {
@@ -827,17 +881,55 @@
     ctx.restore();
   }
 
+  function ensureStaticCache(env, level, cfg) {
+    const key = `${level ? level.id : 0}:${env.width}x${env.height}:${Boolean(level && level.twinDecks)}`;
+    if (env.staticCache && env.cachedKey === key) {
+      return env.staticCache;
+    }
+
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+      if (!env.staticCache) {
+        env.staticCache = document.createElement("canvas");
+      }
+      env.staticCache.width = env.width;
+      env.staticCache.height = env.height;
+      const cacheCtx = env.staticCache.getContext("2d");
+      if (cacheCtx) {
+        drawStaticWaterAndSilhouettes(cacheCtx, env, cfg);
+        drawDamagedShipWalls(cacheCtx, env, cfg);
+        drawMainDeck(cacheCtx, env);
+        drawPlatformsAndSupports(cacheCtx);
+        drawStaticDecorations(cacheCtx, cfg);
+        if (level && level.twinDecks) {
+          drawTwinDeckZones(cacheCtx, cfg);
+        }
+        env.cachedKey = key;
+        return env.staticCache;
+      }
+    }
+    return null;
+  }
+
   function renderEnvironment(ctx, env, level) {
     const cfg = resolveEnvConfig(level);
-    drawWaterAndLighting(ctx, env, cfg);
-    drawDamagedShipWalls(ctx, env, cfg);
-    drawRopesAndChains(ctx, env);
-    drawMainDeck(ctx, env);
-    drawPlatformsAndSupports(ctx);
-    drawDecorations(ctx, env, cfg);
-    if (level && level.twinDecks) {
-      drawTwinDeckZones(ctx, cfg);
+    const cached = ensureStaticCache(env, level, cfg);
+    if (cached) {
+      ctx.drawImage(cached, 0, 0, env.width, env.height);
+    } else {
+      drawStaticWaterAndSilhouettes(ctx, env, cfg);
+      drawDamagedShipWalls(ctx, env, cfg);
+      drawMainDeck(ctx, env);
+      drawPlatformsAndSupports(ctx);
+      drawStaticDecorations(ctx, cfg);
+      if (level && level.twinDecks) {
+        drawTwinDeckZones(ctx, cfg);
+      }
     }
+
+    drawAnimatedLighting(ctx, env, cfg);
+    drawTatteredSail(ctx, env);
+    drawRopesAndChains(ctx, env);
+    drawAnimatedFloraAndLanterns(ctx, env, cfg);
     drawBubblesAndParticles(ctx, env, cfg);
   }
 

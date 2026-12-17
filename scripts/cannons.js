@@ -81,8 +81,8 @@
         if (audio && t > 0.12 && t < 0.88) {
           audio.playCannonMove();
         }
-        if (effects && Math.random() < dt * 18) {
-          effects.emitBurst(effects, c.x + c.width / 2, c.deckY - 4, 1, {
+        if (effects && GM.Effects && Math.random() < dt * 18) {
+          GM.Effects.emitBurst(effects, c.x + c.width / 2, c.deckY - 4, 1, {
             color: "#94a3b8",
             kind: "bubble",
             angleCenter: -Math.PI / 2,

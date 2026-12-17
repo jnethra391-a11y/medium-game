@@ -45,6 +45,7 @@
       remainingTime: initialLevel.timeLimitSeconds || 120,
       mechanismActivations: 0,
       objectiveProgress: 0,
+      syncBonusAwarded: false,
       levelWon: false,
       levelFailed: false,
       failureTitle: "GAME OVER",
@@ -141,6 +142,7 @@
     state.remainingTime = level.timeLimitSeconds || 120;
     state.mechanismActivations = 0;
     state.objectiveProgress = 0;
+    state.syncBonusAwarded = false;
     state.failureTitle = "GAME OVER";
     state.failureReason = "";
     state.crossingSafety = GM.Platforms.canPlayerSafelyCross(
@@ -210,7 +212,10 @@
     });
     // If level has a physical goal beacon, player must cross & reach it to complete
     if (state.goal) {
-      state.score += 250;
+      if (!state.syncBonusAwarded) {
+        state.score += 250;
+        state.syncBonusAwarded = true;
+      }
       return;
     }
     completeLevel(state, activeLevel);

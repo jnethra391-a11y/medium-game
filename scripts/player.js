@@ -24,7 +24,7 @@
       accel: 1850,
       friction: 1650,
       gravity: 960,
-      jumpVelocity: -525,
+      jumpVelocity: -555,
       facing: 1, // 1 right, -1 left
       grounded: true,
       ridingPlatformId: null,
@@ -59,8 +59,8 @@
     player.grounded = false;
     player.ridingPlatformId = null;
 
-    if (effects) {
-      effects.emitBurst(effects, playerCenterX, player.y + player.height * 0.5, 14, {
+    if (effects && GM.Effects) {
+      GM.Effects.emitBurst(effects, playerCenterX, player.y + player.height * 0.5, 14, {
         color: ["#fb7185", "#fbbf24", "#ffffff"],
         kind: "spark",
         speedMin: 60,
@@ -175,8 +175,8 @@
     } else if (jumpPressed && player.grounded) {
       player.vy = player.jumpVelocity;
       player.grounded = false;
-      if (effects) {
-        effects.emitBurst(effects, player.x + player.width / 2, player.y + player.height, 6, {
+      if (effects && GM.Effects) {
+        GM.Effects.emitBurst(effects, player.x + player.width / 2, player.y + player.height, 6, {
           color: "#99f6e4",
           kind: "bubble",
           angleCenter: -Math.PI / 2,
@@ -279,8 +279,8 @@
     const clampedV = GM.Collision.clampRectToBounds(player, PLAYABLE_BOUNDS);
     player.y = clampedV.y;
 
-    if (!wasGrounded && player.grounded && effects) {
-      effects.emitBurst(effects, player.x + player.width / 2, player.y + player.height, 5, {
+    if (!wasGrounded && player.grounded && effects && GM.Effects) {
+      GM.Effects.emitBurst(effects, player.x + player.width / 2, player.y + player.height, 5, {
         color: "#cffafe",
         kind: "bubble",
         angleCenter: -Math.PI / 2,

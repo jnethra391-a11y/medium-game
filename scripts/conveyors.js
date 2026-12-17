@@ -59,8 +59,8 @@
         const conv = system.conveyors[i];
         conv.direction *= -1;
         conv.flipAnim = 1.0;
-        if (effects) {
-          effects.emitBurst(effects, conv.x + conv.width / 2, conv.y + 4, 8, {
+        if (effects && GM.Effects) {
+          GM.Effects.emitBurst(effects, conv.x + conv.width / 2, conv.y + 4, 8, {
             color: ["#5eead4", "#fbbf24"],
             kind: "spark",
             speedMin: 40,

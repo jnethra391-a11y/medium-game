@@ -228,8 +228,8 @@
         if (audio && (rigging.draggingTrackIndex === i || (i === rigging.selectedTrackIndex && keyDir !== 0))) {
           audio.playSlideTick(track.velocityX);
         }
-        if (effects && Math.random() < dt * 16) {
-          effects.emitBurst(effects, nextX, track.y, 1, {
+        if (effects && GM.Effects && Math.random() < dt * 16) {
+          GM.Effects.emitBurst(effects, nextX, track.y, 1, {
             color: "#fbbf24",
             kind: "spark",
             speedMin: 18,
